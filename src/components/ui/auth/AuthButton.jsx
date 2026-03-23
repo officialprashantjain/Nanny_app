@@ -1,17 +1,20 @@
-import React from "react";
-import { TouchableOpacity, Text, StyleSheet } from "react-native";
+import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Colors } from "../../../constants/colors";
 import { Fonts } from "../../../constants/fonts";
 
-const AuthButton = ({ title, onPress, style, textStyle, disabled }) => {
+const AuthButton = ({ title, onPress, style, textStyle, disabled, loading }) => {
   return (
     <TouchableOpacity
-      style={[styles.button, disabled && styles.disabledButton, style]}
+      style={[styles.button, (disabled || loading) && styles.disabledButton, style]}
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || loading}
       activeOpacity={0.8}
     >
-      <Text style={[styles.text, textStyle]}>{title}</Text>
+      {loading ? (
+        <ActivityIndicator color={Colors.white} />
+      ) : (
+        <Text style={[styles.text, textStyle]}>{title}</Text>
+      )}
     </TouchableOpacity>
   );
 };

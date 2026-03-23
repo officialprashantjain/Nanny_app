@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { Colors } from "../../constants/colors";
 import { Fonts } from "../../constants/fonts";
+import { S3_BASE_URL } from "../../constants/config";
 
 const StarRating = ({ rating = 4.8 }) => {
   const stars = [1, 2, 3, 4, 5];
@@ -39,14 +40,47 @@ const ratingStyles = StyleSheet.create({
 });
 
 const CourseCard = ({ item }) => {
+  let thumbnail = item.thumbnail;
+
+  if (thumbnail && !thumbnail.startsWith('http')) {
+    thumbnail = `${S3_BASE_URL}${thumbnail}`;
+  }
+
   return (
     <View style={styles.card}>
       {/* Course Image */}
-      <Image
-        source={require("../../../assets/svgs/cognitive.svg")}
-        style={styles.courseImage}
-        contentFit="cover"
-      />
+      <View style={styles.imageWrapper}>
+        {thumbnail ? (
+          <Image
+            source={{ uri: thumbnail }}
+            style={styles.courseImage}
+            contentFit="cover"
+          />
+        ) : (
+          <View style={[styles.courseImage, { justifyContent: 'center', alignItems: 'center' }]}>
+            <Ionicons name="book-outline" size={40} color={Colors.primary} />
+          </View>
+        )}
+        
+        {/* Plan Pills */}
+        <View style={styles.pillContainer}>
+          {(item.accessControl?.allowedPlans || []).map((plan) => {
+            const planName = plan.name || plan;
+            if (planName.toLowerCase() === 'free') return null;
+            return (
+              <View 
+                key={planName} 
+                style={[
+                  styles.planPill, 
+                  planName.toLowerCase() === 'premium' ? styles.premiumPill : styles.proPill
+                ]}
+              >
+                <Text style={styles.pillText}>{planName}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
 
       {/* Course Info */}
       <View style={styles.infoContainer}>
@@ -54,10 +88,10 @@ const CourseCard = ({ item }) => {
           {item.title}
         </Text>
         <Text style={styles.description} numberOfLines={2}>
-          {item.description}
+          {item.subtitle || item.description}
         </Text>
 
-        <StarRating rating={item.rating} />
+        <StarRating rating={item.rating ?? 0} />
 
         {/* Bottom row */}
         <View style={styles.bottomRow}>
@@ -80,19 +114,59 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#FFF",
     marginRight: 14,
-    marginBottom: 5, // added to give room for shadow
+    marginBottom: 5, 
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 6,
     elevation: 4,
+    overflow: 'hidden',
+  },
+  imageWrapper: {
+    position: 'relative',
+    width: '100%',
+    height: 130,
   },
   courseImage: {
     width: "100%",
-    height: 130,
+    height: "100%",
     backgroundColor: "#E8F4F1",
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
+  },
+  pillContainer: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    flexDirection: 'row',
+    gap: 4,
+  },
+  planPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#eee',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  proPill: {
+    backgroundColor: '#E3F2FD',
+    borderColor: '#2196F3',
+  },
+  premiumPill: {
+    backgroundColor: '#FFF8E1',
+    borderColor: '#FFC107',
+  },
+  pillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#333',
+    fontFamily: Fonts.regular,
   },
   infoContainer: {
     padding: 10,

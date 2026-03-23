@@ -8,5 +8,5 @@ import { Redirect } from "expo-router";
  *   - else → /(onboarding)/splash
  */
 export default function Index() {
-  return <Redirect href="/main/onboarding/splash" />;
+  return <Redirect href="/(onboarding)/splash" />;
 }

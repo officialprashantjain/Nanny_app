@@ -9,6 +9,7 @@ import {
   Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { Colors } from "../constants/colors";
 import { Fonts } from "../constants/fonts";
 
@@ -22,12 +23,13 @@ try {
   console.warn("Expo Video module not found or failed to load:", e);
 }
 
+import { S3_BASE_URL } from "../constants/config";
+
 const { width } = Dimensions.get("window");
-const videoSource = require("../../assets/videos/video1.mp4");
 
 const SPEED_OPTIONS = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
-export default function CustomVideoPlayer({ style }) {
+export default function CustomVideoPlayer({ style, videoUrl, poster }) {
   // If expo-video is missing, show a fallback
   if (!VideoView || !useVideoPlayer) {
     return (
@@ -41,11 +43,16 @@ export default function CustomVideoPlayer({ style }) {
     );
   }
 
+  let finalVideoUrl = videoUrl;
+  if (finalVideoUrl && !finalVideoUrl.startsWith('http')) {
+    finalVideoUrl = `${S3_BASE_URL}${finalVideoUrl}`;
+  }
+
   let player;
   try {
-    player = useVideoPlayer(videoSource, (player) => {
+    player = useVideoPlayer(finalVideoUrl || "", (player) => {
       player.loop = true;
-      player.play();
+      if (finalVideoUrl) player.play();
     });
   } catch (e) {
     return (
@@ -137,6 +144,14 @@ export default function CustomVideoPlayer({ style }) {
         allowsPictureInPicture={false}
         nativeControls={false}
       />
+
+      {(!isPlaying || !videoUrl) && poster && (
+        <Image
+          source={{ uri: poster }}
+          style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
+          contentFit="cover"
+        />
+      )}
 
       <View style={styles.overlay}>
         <TouchableOpacity style={styles.playPauseBtn} onPress={togglePlay}>
