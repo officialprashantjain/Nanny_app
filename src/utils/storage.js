@@ -4,9 +4,10 @@ let authToken = null;
 
 export const saveToken = async (token) => {
     try {
-        authToken = token;
-        await SecureStore.setItemAsync('authToken', token);
-        console.log('STORAGE: Token saved persistently');
+        const cleanToken = typeof token === 'string' ? token.trim() : token;
+        authToken = cleanToken;
+        await SecureStore.setItemAsync('authToken', cleanToken);
+        console.log('STORAGE: Token saved persistently (clean)');
     } catch (error) {
         console.error('STORAGE: Error saving token to SecureStore:', error);
     }

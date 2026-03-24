@@ -46,7 +46,9 @@ export default function NatureWalkScreen() {
         return;
       }
       try {
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // result is { success, data: { course, modules... } }
+        const data = result?.data || result;
         
         let foundSub = null;
         let foundMod = null;

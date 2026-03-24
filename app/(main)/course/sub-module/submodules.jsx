@@ -38,7 +38,9 @@ export default function SubModulesScreen() {
     }
     try {
       setLoading(true);
-      const data = await getCourseDetails(courseId);
+      const result = await getCourseDetails(courseId);
+      // result is { success, data: { course, modules... } } due to api.js
+      const data = result?.data || result;
       
       let thumb = data.course?.thumbnail;
       if (thumb && !thumb.startsWith('http')) {

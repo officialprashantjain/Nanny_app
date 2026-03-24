@@ -25,7 +25,6 @@ import { Modal, ActivityIndicator } from "react-native";
 import { useSelector, useDispatch } from "react-redux";
 import { getAllCourses } from "../../../src/services/courseService";
 import AccessBlockedModal from "../../../src/components/subscription/AccessBlockedModal";
-import { removeToken, getToken } from "../../../src/utils/storage";
 import { clearUser } from "../../../src/redux/slices/userSlice";
 
 const { width } = Dimensions.get("window");
@@ -165,39 +164,24 @@ export default function HomeScreen() {
 
   const fetchCourses = async () => {
     try {
-      const token = await getToken();
-      if (!token) {
-        console.warn("Home: No token found, skipping course fetch.");
-        setCoursesLoading(false);
-        return;
-      }
-
       setCoursesLoading(true);
       setCoursesError(null);
-      let data = await getAllCourses();
-      setCourses(data || []);
-    } catch (err) {
-      console.error("Home: Failed to fetch courses:", err);
-      const errMsg =
-        err?.response?.data?.error || err?.message || "Failed to load courses.";
-      console.error("Home: fetchCourses error:", errMsg, err?.response?.status);
-      setCoursesError(errMsg);
 
-      if (
-        errMsg.toLowerCase().includes("session expired") ||
-        errMsg.toLowerCase().includes("log in again") ||
-        errMsg.toLowerCase().includes("user not found") ||
-        errMsg.toLowerCase().includes("token missing") ||
-        errMsg.toLowerCase().includes("invalid token")
-      ) {
-        console.warn("Home: Session invalid, forcing logout. Reason:", errMsg);
-        // Force cleanup
-        await removeToken();
-        dispatch(clearUser());
-        
-        // Immediate redirect
-        router.replace("/(auth)/signup/enter-phone");
-      }
+      // api.js interceptor attaches token automatically — no manual getToken() needed
+      const result = await getAllCourses();
+      // getAllCourses returns response.data directly (already unwrapped by api.js)
+      // Backend returns { success: true, data: [...] }, so we read result.data
+      const data = result?.data ?? result;
+      setCourses(Array.isArray(data) ? data : []);
+    } catch (err) {
+      // The 401 interceptor in api.js already handles session expiry globally.
+      // We only need to capture non-auth errors here for display.
+      const errMsg = err?.response?.data?.error
+        || err?.response?.data?.message
+        || err?.message
+        || "Failed to load courses.";
+      console.error("Home: fetchCourses error:", errMsg);
+      setCoursesError(errMsg);
     } finally {
       setCoursesLoading(false);
       setRefreshing(false);

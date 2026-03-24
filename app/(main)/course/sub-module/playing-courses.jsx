@@ -52,7 +52,9 @@ export default function PlayingCoursesScreen() {
       if (!courseId) return;
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // result is { success, data: { course, modules... } }
+        const data = result?.data || result;
         
         // Thumbnail
         let thumb = data.course?.thumbnail;

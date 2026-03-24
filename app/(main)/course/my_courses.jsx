@@ -168,8 +168,10 @@ export default function MyCoursesScreen() {
     const fetchCourses = async () => {
       try {
         setLoading(true);
-        const data = await getAllCourses();
-        setCourses(data);
+        const result = await getAllCourses();
+        // result is { success, data: [...] } due to api.js unwrapping
+        const data = result?.data || result;
+        setCourses(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error("Failed to fetch courses:", err);
         const errMsg = err?.response?.data?.error || err?.message || "Failed to load courses.";

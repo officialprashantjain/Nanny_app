@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import AuthService from "@/src/services/authServices";
-import { saveToken } from "@/src/utils/storage";
+import { saveToken, removeToken } from "@/src/utils/storage";
 import { Alert } from "react-native";
 import { Colors } from "@/src/constants/colors";
 import { Fonts } from "@/src/constants/fonts";
@@ -61,9 +61,11 @@ const VerifyOtp = () => {
 
       const res = await AuthService.verifyOtpPhoneNumber(body);
       
-      if (res?.data?.token) {
-        await saveToken(res.data.token);
-        router.replace("/(auth)/subscription");
+      if (res?.token) {
+        console.log('VERIFY-OTP: Token received and already saved by AuthService:', JSON.stringify(res).substring(0, 100));
+        // small delay to ensure AsyncStorage has synced
+        await new Promise(resolve => setTimeout(resolve, 200));
+        router.replace("/(auth)/subscription"); // navigate after token save
       } else {
         Alert.alert("Error", "Could not retrieve session token. Please try again.");
       }

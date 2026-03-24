@@ -1,19 +1,13 @@
 import api from './api';
-import { getToken } from '../utils/storage';
-
-const getAuthHeader = async () => {
-  const token = await getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
 
 /**
  * Fetch all active courses (with user progress overlay)
  * GET /api/v1/customer/courses
+ * api.js already unwraps response.data, so result = { success, data: [...] }
  */
 export const getAllCourses = async () => {
-  const headers = await getAuthHeader();
-  const response = await api.get('/customer/courses', headers);
-  return response.data; // array of course objects
+  const result = await api.get('/customer/courses');
+  return result?.data || result;
 };
 
 /**
@@ -21,7 +15,6 @@ export const getAllCourses = async () => {
  * GET /api/v1/customer/courses/:courseId
  */
 export const getCourseDetails = async (courseId) => {
-  const headers = await getAuthHeader();
-  const response = await api.get(`/customer/courses/${courseId}`, headers);
-  return response.data; // { course, modules, userProgress }
+  const result = await api.get(`/customer/courses/${courseId}`);
+  return result?.data || result;
 };

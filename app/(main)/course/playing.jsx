@@ -48,7 +48,9 @@ export default function PlayingCourseScreen() {
       }
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // result is { success, data: { course, modules... } }
+        const data = result?.data || result;
         const mod = data.modules?.find((m) => m._id === moduleId);
         setModuleData(mod || null);
         

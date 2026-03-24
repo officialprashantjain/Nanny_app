@@ -1,4 +1,5 @@
 import api from './api';
+import { saveToken } from '../utils/storage'; // ✅ relative path to storage.js
 
 const AuthService = {
     sendOtpPhoneNumber: async (body) => {
@@ -6,8 +7,16 @@ const AuthService = {
     },
 
     verifyOtpPhoneNumber: async (body) => {
-        return api.post('/auth/customer/verifyotp', body);
-    },
+        const response = await api.post('/auth/customer/verifyotp', body);
+
+        // ✅ Save token immediately using the imported saveToken
+        if (response?.token) {
+            await saveToken(response.token);
+            console.log('AuthService: Token saved successfully');
+        }
+
+        return response;
+    }
 };
 
 export default AuthService;

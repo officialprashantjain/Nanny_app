@@ -44,7 +44,9 @@ export default function CourseOverviewScreen() {
       }
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // api.js unwraps response.data, so result is { success, data }
+        const data = result?.data || result;
         setCourseData(data);
 
         // ─── Filter Modules by Subscription Plan ───

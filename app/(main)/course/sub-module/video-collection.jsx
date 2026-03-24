@@ -44,7 +44,9 @@ export default function VideoCollectionScreen() {
       }
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // result is { success, data: { course, modules... } }
+        const data = result?.data || result;
         let thumb = data.course?.thumbnail;
         if (thumb && !thumb.startsWith('http')) {
           thumb = `${S3_BASE_URL}${thumb}`;

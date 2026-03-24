@@ -1,5 +1,6 @@
 import React from "react";
-import { SafeAreaView, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import PlanSelection from "@/src/components/subscription/PlanSelection";
 import { Colors } from "@/src/constants/colors";
