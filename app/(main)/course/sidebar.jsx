@@ -30,7 +30,9 @@ export default function SidebarScreen() {
       }
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // result is { success, data: { course, modules... } }
+        const data = result?.data || result;
         setModules(data.modules || []);
         if (!expanded && data.modules?.length > 0) {
           setExpanded(data.modules[0]._id);

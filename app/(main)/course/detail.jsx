@@ -57,8 +57,10 @@ export default function CourseDetailScreen() {
     
     try {
       setLoading(true);
-      const data = await getCourseDetails(courseId);
-      setCourseData(data);
+      const result = await getCourseDetails(courseId);
+      // Backend returns { success: true, data: { course, modules, etc. } }
+      // api.js unwraps response.data, so result is { success, data }
+      setCourseData(result?.data || result);
     } catch (err) {
       console.error("CourseDetailScreen: Failed to fetch:", err);
       setError("Failed to load course. Please try again.");

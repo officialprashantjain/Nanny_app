@@ -139,8 +139,10 @@ const PlanSelection = ({ mode = "onboarding", onComplete }) => {
   const loadPlans = async () => {
     try {
       setLoading(true);
-      const data = await subscriptionService.getAllPlans();
-      setPlans(data);
+      const result = await subscriptionService.getAllPlans();
+      // api.js unwraps response.data → result = { success: true, data: [...] }
+      const plansArray = Array.isArray(result) ? result : (result?.data ?? []);
+      setPlans(plansArray);
     } catch (err) {
       setError("Failed to load plans.");
     } finally {
@@ -198,7 +200,8 @@ const PlanSelection = ({ mode = "onboarding", onComplete }) => {
           </View>
         )}
         
-        {plans.map((plan) => (
+        {console.log("[DEBUG] PlanSelection plans:", plans)}
+        {(plans || []).map((plan) => (
           <PricingCard
             key={plan._id}
             plan={plan}

@@ -45,7 +45,9 @@ export default function KeyIdeasScreen() {
       }
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // result is { success, data: { course, modules... } }
+        const data = result?.data || result;
         let found = null;
         for (const mod of data.modules) {
           const sub = mod.subModules?.find((s) => s._id === subModuleId);

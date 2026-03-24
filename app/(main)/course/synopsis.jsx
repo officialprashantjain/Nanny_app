@@ -33,7 +33,9 @@ export default function SynopsisScreen() {
       }
       try {
         setLoading(true);
-        const data = await getCourseDetails(courseId);
+        const result = await getCourseDetails(courseId);
+        // api.get returns response.data, so result is { success, data }
+        const data = result?.data || result;
         const mod = data.modules?.find((m) => m._id === moduleId);
         setModuleData(mod || null);
       } catch (err) {
