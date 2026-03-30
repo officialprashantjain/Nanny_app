@@ -12,7 +12,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
@@ -21,6 +21,7 @@ const { width } = Dimensions.get("window");
 
 export default function OrderDetailsScreen() {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Header */}
@@ -65,12 +66,9 @@ export default function OrderDetailsScreen() {
       <View
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 24) }]}
       >
-        <TouchableOpacity style={styles.addToCartBtn}>
-          <Text style={styles.addToCartText}>Add to Cart</Text>
-        </TouchableOpacity>
         <TouchableOpacity
           style={styles.purchaseBtn}
-          onPress={() => router.push("/(main)/tutor/payment_screen")}
+          onPress={() => router.push({ pathname: "/(main)/tutor/payment_screen", params })}
         >
           <Text style={styles.purchaseText}>Purchase Now</Text>
         </TouchableOpacity>

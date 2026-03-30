@@ -10,67 +10,85 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
+import { getCounselorsByCategory } from "../../../src/services/counselorService";
+import { ActivityIndicator } from "react-native";
 
 const { width } = Dimensions.get("window");
 
-const TUTORS = [
-  {
-    id: "1",
-    name: "Robert Fox",
-    role: "Child Psychologist",
-    university: "University of Oxford",
-    rating: 4.5,
-    reviews: 320,
-    price: 30,
-    image: require("../../../assets/svgs/expert.svg"),
-  },
-  {
-    id: "2",
-    name: "Esther Howard",
-    role: "Learning Specialist",
-    university: "University of Oxford",
-    rating: 4.5,
-    reviews: 320,
-    price: 25,
-    image: require("../../../assets/svgs/expert.svg"),
-  },
-  {
-    id: "3",
-    name: "Guy Hawkins",
-    role: "Behavioral therapist",
-    university: "Stanford University",
-    rating: 4.5,
-    reviews: 320,
-    price: 24,
-    image: require("../../../assets/svgs/expert.svg"),
-  },
-  {
-    id: "4",
-    name: "Darrel Steward",
-    role: "Child Psychologist",
-    university: "Stanford University",
-    rating: 4.5,
-    reviews: 320,
-    price: 27,
-    image: require("../../../assets/svgs/expert.svg"),
-  },
-  {
-    id: "5",
-    name: "Guy Hawkins",
-    role: "Behavioral therapist",
-    university: "Stanford University",
-    rating: 4.5,
-    reviews: 320,
-    price: 24,
-    image: require("../../../assets/svgs/expert.svg"),
-  },
-];
-
 export default function LiveTutorDetailsScreen() {
+  const { categoryId } = useLocalSearchParams();
+  const [category, setCategory] = React.useState(null);
+  const [counselors, setCounselors] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(null);
+
+  React.useEffect(() => {
+    const fetchDetails = async () => {
+      if (!categoryId) {
+        setError("Category ID is missing");
+        setLoading(false);
+        return;
+      }
+      try {
+        setLoading(true);
+        const result = await getCounselorsByCategory(categoryId);
+        const data = result?.data?.data || result?.data;
+        if (data) {
+          setCategory(data.category);
+          setCounselors(data.counselors || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch counselors details:", err);
+        setError("Failed to load details");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDetails();
+  }, [categoryId]);
+
+  if (loading) {
+    return (
+      <View
+        style={[
+          styles.container,
+          { justifyContent: "center", alignItems: "center" },
+        ]}
+      >
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
+  if (error || !category) {
+    return (
+      <View
+        style={[
+          styles.container,
+          { justifyContent: "center", alignItems: "center" },
+        ]}
+      >
+        <Text
+          style={{ fontFamily: Fonts.medium, color: Colors.neutral.darker }}
+        >
+          {error || "Category not found."}
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{ marginTop: 20, padding: 10 }}
+        >
+          <Text style={{ color: Colors.primary, fontFamily: Fonts.bold }}>
+            Go Back
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -95,7 +113,7 @@ export default function LiveTutorDetailsScreen() {
                 style={styles.backIcon}
                 contentFit="contain"
               />
-              <Text style={styles.headerTitle}>Focus & Attention Support</Text>
+              <Text style={styles.headerTitle}>{category.name}</Text>
             </TouchableOpacity>
           </SafeAreaView>
 
@@ -103,8 +121,11 @@ export default function LiveTutorDetailsScreen() {
           <View style={styles.heroBg}>
             <View style={styles.headerImageContainer}>
               <Image
-                source={require("../../../assets/svgs/banner.svg")}
-                style={styles.heroImage}
+                source={{
+                  uri:
+                    process.env.EXPO_PUBLIC_S3_BASE_URL + category.bannerImage,
+                }}
+                style={[styles.heroImage, { resizeMode: "cover" }]}
                 contentFit="cover"
               />
             </View>
@@ -113,55 +134,81 @@ export default function LiveTutorDetailsScreen() {
 
         <View style={styles.contentWrapper}>
           {/* Info Section */}
-        <View style={styles.infoSection}>
-          <Text style={styles.pageTitle}>Focus & Attention Support</Text>
-          <Text style={styles.pageDescription}>
-            This session helps children who struggle with staying focused,
-            completing tasks, or managing distractions. Parents also receive
-            guidance to support progress at home.
-          </Text>
-        </View>
+          <View style={styles.infoSection}>
+            <Text style={styles.pageTitle}>{category.name}</Text>
+            <Text style={styles.pageDescription}>
+              {category.description ||
+                "Find an expert counselor to support your child's growth and development."}
+            </Text>
+          </View>
 
-        {/* Tutors Section */}
-        <View style={styles.tutorsHeader}>
-          <Text style={styles.tutorsCount}>5 Available Tutors</Text>
-        </View>
+          {/* Tutors Section */}
+          <View style={styles.tutorsHeader}>
+            <Text style={styles.tutorsCount}>
+              {counselors.length} Available Counselor
+              {counselors.length !== 1 ? "s" : ""}
+            </Text>
+          </View>
 
-        {TUTORS.map((tutor) => (
-          <TouchableOpacity
-            key={tutor.id}
-            style={styles.tutorCard}
-            onPress={() => router.push("/(main)/tutor/tutor_courses")}
-          >
-            <View style={styles.tutorImageContainer}>
-              <Image
-                source={tutor.image}
-                style={styles.tutorImage}
-                contentFit="cover"
-              />
-            </View>
-            <View style={styles.tutorInfo}>
-              <View style={styles.tutorHeaderRow}>
-                <Text style={styles.tutorName}>{tutor.name}</Text>
-                <Text style={styles.tutorPrice}>
-                  <Text style={styles.priceValue}>₹{tutor.price}</Text>/ hr
-                </Text>
+          {counselors.map((counselor) => (
+            <TouchableOpacity
+              key={counselor._id}
+              style={styles.tutorCard}
+              onPress={() =>
+                router.push({
+                  pathname: "/(main)/tutor/counselorProfile",
+                  params: { counselorId: counselor._id },
+                })
+              }
+            >
+              <View style={styles.tutorImageContainer}>
+                <Image
+                  source={
+                    counselor.profilePic
+                      ? { uri: counselor.profilePic }
+                      : require("../../../assets/svgs/expert.svg")
+                  }
+                  style={styles.tutorImage}
+                  contentFit="cover"
+                />
               </View>
-              <Text style={styles.tutorRole}>{tutor.role}</Text>
-
-              <View style={styles.ratingRow}>
-                <View style={styles.stars}>
-                  <Ionicons name="star" size={14} color={Colors.ui.star} />
-                  <Text style={styles.ratingText}>
-                    {tutor.rating} ({tutor.reviews})
+              <View style={styles.tutorInfo}>
+                <View style={styles.tutorHeaderRow}>
+                  <Text style={styles.tutorName}>{counselor.name}</Text>
+                  <Text style={styles.tutorPrice}>
+                    <Text style={styles.priceValue}>
+                      ₹{counselor.pricePerHour || 0}
+                    </Text>
+                    / hr
                   </Text>
                 </View>
-              </View>
+                <Text style={styles.tutorRole}>
+                  {counselor.specializations &&
+                  counselor.specializations.length > 0
+                    ? counselor.specializations.map((s) => s.name).join(" · ")
+                    : "Expert Counselor"}
+                </Text>
 
-              <Text style={styles.tutorUniversity}>{tutor.university}</Text>
-            </View>
-          </TouchableOpacity>
-        ))}
+                <View style={styles.ratingRow}>
+                  <View style={styles.stars}>
+                    <Ionicons name="star" size={14} color={Colors.ui.star} />
+                    <Text style={styles.ratingText}>
+                      {counselor.rating ? counselor.rating.toFixed(1) : "0.0"} (
+                      {counselor.reviewCount || 0})
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.tutorUniversity} numberOfLines={1}>
+                  {counselor.education && counselor.education.length > 0
+                    ? counselor.education[0].institution
+                    : counselor.experienceYears
+                      ? `${counselor.experienceYears} Years Experience`
+                      : "Expert Counselor"}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          ))}
         </View>
       </ScrollView>
     </View>

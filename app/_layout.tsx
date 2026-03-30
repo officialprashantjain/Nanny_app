@@ -60,7 +60,7 @@ export default function RootLayout() {
           
           {/* Tutor Booking Flow */}
           <Stack.Screen name="(main)/tutor/Live_tutor_details" options={{ headerShown: false }} />
-          <Stack.Screen name="(main)/tutor/tutor_courses" options={{ headerShown: false }} />
+          <Stack.Screen name="(main)/tutor/counselorProfile" options={{ headerShown: false }} />
           <Stack.Screen name="(main)/tutor/choose_time" options={{ headerShown: false }} />
           <Stack.Screen name="(main)/tutor/messages" options={{ headerShown: false }} />
           <Stack.Screen name="(main)/tutor/session_request" options={{ headerShown: false }} />

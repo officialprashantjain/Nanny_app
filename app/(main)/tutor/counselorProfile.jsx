@@ -13,30 +13,47 @@ import {
 } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
+import { getCounselorProfile, getCounselorReviews } from "../../../src/services/counselorService";
+import { ActivityIndicator } from "react-native";
 
-const COURSES = [
-  {
-    id: "1",
-    title: "Engineering",
-    subtitle: "University of Oxford",
-    date: "2023 - 2024",
-    icon: require("../../../assets/svgs/subjectIcon.svg"),
-  },
-  {
-    id: "2",
-    title: "SSC",
-    subtitle: "Hubston High School",
-    date: "2018",
-    icon: require("../../../assets/svgs/subjectIcon.svg"),
-  },
-];
-
-export default function TutorCoursesScreen() {
+export default function counselorProfile() {
   const insets = useSafeAreaInsets();
+  const { counselorId } = useLocalSearchParams();
+  const [profile, setProfile] = React.useState(null);
+  const [reviews, setReviews] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const fetchProfileData = async () => {
+      if (!counselorId) return setLoading(false);
+      try {
+        setLoading(true);
+        const [profileRes, reviewsRes] = await Promise.all([
+          getCounselorProfile(counselorId),
+          getCounselorReviews(counselorId)
+        ]);
+        setProfile(profileRes?.data?.data?.counselor || profileRes?.data?.counselor);
+        setReviews(reviewsRes?.data?.data?.reviews || reviewsRes?.data?.reviews || []);
+      } catch (err) {
+        console.error("Failed to fetch counselor profile:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfileData();
+  }, [counselorId]);
+
+  if (loading || !profile) {
+    return (
+      <View style={[styles.container, { justifyContent: "center", alignItems: "center" }]}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
   return (
     <View style={styles.container}>
       <ScrollView
@@ -52,13 +69,16 @@ export default function TutorCoursesScreen() {
           style={styles.header}
         >
           <SafeAreaView edges={["top"]}>
-            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={styles.backBtn}
+            >
               <Image
                 source={require("../../../assets/svgs/white-back-button.svg")}
                 style={styles.backIcon}
                 contentFit="contain"
               />
-              <Text style={styles.headerTitle}>Robert Fox</Text>
+              <Text style={styles.headerTitle}>{profile.name}</Text>
             </TouchableOpacity>
           </SafeAreaView>
         </LinearGradient>
@@ -69,112 +89,93 @@ export default function TutorCoursesScreen() {
             <View style={styles.profileMain}>
               <View style={styles.avatarContainer}>
                 <Image
-                  source={require("../../../assets/svgs/expert.svg")} // Placeholder
+                  source={profile.profilePic ? { uri: profile.profilePic } : require("../../../assets/svgs/expert.svg")}
                   style={styles.avatar}
                   contentFit="cover"
                 />
               </View>
               <View style={styles.profileText}>
-                <Text style={styles.tutorName}>Robert Fox</Text>
-                <Text style={styles.tutorRole}>Child Psychologist</Text>
+                <Text style={styles.tutorName}>{profile.name}</Text>
+                <Text style={styles.tutorRole}>
+                  {profile.specializations && profile.specializations.length > 0 
+                  ? profile.specializations.map(s => s.name).join(' · ')
+                  : 'Expert Counselor'}
+                </Text>
                 <View style={styles.ratingRow}>
                   <Ionicons name="star" size={14} color={Colors.ui.star} />
-                  <Text style={styles.ratingText}>4.5 (320)</Text>
+                  <Text style={styles.ratingText}>{profile.rating ? profile.rating.toFixed(1) : "0.0"} ({profile.reviewCount || 0})</Text>
                 </View>
               </View>
               <Text style={styles.priceText}>
-                <Text style={styles.priceValue}>$30</Text>/ hr
+                <Text style={styles.priceValue}>₹{profile.pricePerHour || 0}</Text>/ hr
               </Text>
             </View>
 
             <Text style={styles.bioText}>
-              I help children manage anxiety, improve focus, and build emotional
-              confidence. I've worked with families for over 12 years.
+              {profile.bio || "No professional bio provided yet."}
             </Text>
           </View>
           {/* Subjects List */}
-        <View style={styles.section}>
-          {COURSES.map((item) => (
-            <View key={item.id} style={styles.courseCard}>
-              <View style={styles.courseIconBg}>
-                <Image
-                  source={item.icon}
-                  style={styles.courseIcon}
-                  contentFit="contain"
-                />
+          <View style={styles.section}>
+            {(profile.education || []).map((item, idx) => (
+              <View key={idx.toString()} style={styles.courseCard}>
+                <View style={styles.courseIconBg}>
+                  <Image
+                    source={require("../../../assets/svgs/subjectIcon.svg")}
+                    style={styles.courseIcon}
+                    contentFit="contain"
+                  />
+                </View>
+                <View style={styles.courseInfo}>
+                  <Text style={styles.courseTitle}>{item.degree}</Text>
+                  <Text style={styles.courseSubtitle}>{item.institution}</Text>
+                </View>
+                <Text style={styles.courseDate}>{item.year}</Text>
               </View>
-              <View style={styles.courseInfo}>
-                <Text style={styles.courseTitle}>{item.title}</Text>
-                <Text style={styles.courseSubtitle}>{item.subtitle}</Text>
+            ))}
+          </View>
+
+          {/* Review Section */}
+          {reviews.map((review, idx) => (
+            <View key={idx.toString()} style={styles.reviewSection}>
+              <View style={styles.reviewHeader}>
+                <View style={styles.reviewUser}>
+                  <View style={styles.reviewAvatar}>
+                    <Image
+                      source={review.customerId?.profilePic ? { uri: review.customerId.profilePic } : require("../../../assets/svgs/expert.svg")}
+                      style={styles.fullImage}
+                    />
+                  </View>
+                  <View>
+                    <Text style={styles.reviewerName}>{review.customerId?.name || "Verified Customer"}</Text>
+                    <View style={styles.reviewStars}>
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Ionicons
+                          key={s}
+                          name="star"
+                          size={12}
+                          color={s <= review.rating ? Colors.ui.star : Colors.neutral.light}
+                        />
+                      ))}
+                      <Text style={styles.reviewDate}>
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
               </View>
-              <Text style={styles.courseDate}>{item.date}</Text>
+              {review.review && (
+                <Text style={styles.reviewContent}>
+                  "{review.review}"
+                </Text>
+              )}
             </View>
           ))}
-        </View>
-
-        {/* Review Section */}
-        <View style={styles.reviewSection}>
-          <View style={styles.reviewHeader}>
-            <View style={styles.reviewUser}>
-              <View style={styles.reviewAvatar}>
-                <Image
-                  source={require("../../../assets/svgs/expert.svg")}
-                  style={styles.fullImage}
-                />
-              </View>
-              <View>
-                <Text style={styles.reviewerName}>Naomi Galo</Text>
-                <View style={styles.reviewStars}>
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Ionicons
-                      key={s}
-                      name="star"
-                      size={12}
-                      color={Colors.ui.star}
-                    />
-                  ))}
-                  <Text style={styles.reviewDate}>15 Feb 2025</Text>
-                </View>
-              </View>
+          {reviews.length === 0 && (
+            <View style={{ padding: 20, alignItems: 'center' }}>
+               <Text style={{ fontFamily: Fonts.regular, color: Colors.neutral.medium }}>No reviews yet.</Text>
             </View>
-          </View>
-          <Text style={styles.reviewContent}>
-            "Dr Fox helped my child feel confident again. He makes learning
-            concepts to respect others and so simple."
-          </Text>
-        </View>
-
-        {/* Another Review/More Info (just visual filling to match scroll feel) */}
-        <View style={styles.reviewSection}>
-          <View style={styles.reviewHeader}>
-            <View style={styles.reviewUser}>
-              <View style={styles.reviewAvatar}>
-                <Image
-                  source={require("../../../assets/svgs/expert.svg")}
-                  style={styles.fullImage}
-                />
-              </View>
-              <View>
-                <Text style={styles.reviewerName}>Muhammad Shabin</Text>
-                <View style={styles.reviewStars}>
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Ionicons
-                      key={s}
-                      name="star"
-                      size={12}
-                      color={Colors.ui.star}
-                    />
-                  ))}
-                  <Text style={styles.reviewDate}>11 Feb 2025</Text>
-                </View>
-              </View>
-            </View>
-          </View>
-          <Text style={styles.reviewContent}>
-            "Robert Fox's coaching is outstanding. He makes learning concepts to
-            respect others and so simple."
-          </Text>
-        </View>
+          )}
         </View>
       </ScrollView>
 
@@ -184,7 +185,10 @@ export default function TutorCoursesScreen() {
       >
         <TouchableOpacity
           style={styles.bookBtn}
-          onPress={() => router.push("/(main)/tutor/choose_time")}
+          onPress={() => router.push({
+            pathname: "/(main)/tutor/choose_time",
+            params: { counselorId }
+          })}
         >
           <Text style={styles.bookBtnText}>Book Session</Text>
         </TouchableOpacity>
@@ -230,7 +234,7 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: Colors.white,
     borderRadius: 20,
-    marginHorizontal: 20, 
+    marginHorizontal: 20,
     marginTop: -140, // overlap the gradient
     marginBottom: 20,
     shadowColor: "#000",

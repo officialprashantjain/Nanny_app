@@ -17,6 +17,8 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
+import AuthService from "../../../src/services/authServices";
+import { removeToken } from "../../../src/utils/storage";
 
 const { width } = Dimensions.get("window");
 
@@ -65,9 +67,23 @@ const PROFILE_OPTIONS = [
 ];
 
 function ProfileScreen() {
-  const [profilePic, setProfilePic] = React.useState(
-    require("../../../assets/svgs/expert.svg"),
-  );
+  const [profile, setProfile] = React.useState(null);
+  const [profilePic, setProfilePic] = React.useState(null);
+
+  React.useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const res = await AuthService.getCustomerProfile();
+        if (res?.data?.customer) {
+          setProfile(res.data.customer);
+          setProfilePic(res.data.customer.profilePic);
+        }
+      } catch (error) {
+        console.error("Failed to fetch profile", error);
+      }
+    };
+    fetchProfile();
+  }, []);
 
   const handleImagePick = async (mode) => {
     try {
@@ -143,10 +159,10 @@ function ProfileScreen() {
             style={styles.backButton}
           >
             <Image
-                        source={require("../../../assets/svgs/white-back-button.svg")}
-                        style={styles.backIcon}
-                        contentFit="contain"
-                      />
+              source={require("../../../assets/svgs/white-back-button.svg")}
+              style={styles.backIcon}
+              contentFit="contain"
+            />
             <Text style={styles.headerTitle}>Profile</Text>
           </TouchableOpacity>
         </SafeAreaView>
@@ -163,18 +179,26 @@ function ProfileScreen() {
           <View style={styles.profileHeaderSection}>
             <View style={styles.profileInfoMain}>
               <Image
-                source={profilePic}
+                source={
+                  profilePic
+                    ? { uri: profilePic }
+                    : require("../../../assets/svgs/expert.svg")
+                }
                 style={styles.profileImage}
                 contentFit="cover"
               />
               <View style={styles.profileDetailsColumn}>
-                <Text style={styles.profileName}>Parth Sharma</Text>
-                <Text style={styles.profilePhone}>+91 777338215</Text>
+                <Text style={styles.profileName}>
+                  {profile?.fullName || "Customer"}
+                </Text>
+                <Text style={styles.profilePhone}>
+                  {profile?.phoneNumber || "No specific phone configured"}
+                </Text>
                 <View style={styles.ratingRow}>
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Ionicons key={s} name="star" size={14} color="#F59E0B" />
                   ))}
-                  <Text style={styles.ratingText}>4.5</Text>
+                  <Text style={styles.ratingText}>5.0</Text>
                 </View>
               </View>
             </View>
@@ -212,7 +236,14 @@ function ProfileScreen() {
                   } else if (item.id === "logout") {
                     Alert.alert("Logout", "Are you sure you want to logout?", [
                       { text: "Cancel", style: "cancel" },
-                      { text: "Logout", onPress: () => console.log("Logout") },
+                      {
+                        text: "Logout",
+                        onPress: async () => {
+                          console.log("Logging out & purging tokens...");
+                          await removeToken();
+                          router.replace("/(onboarding)/welcome");
+                        },
+                      },
                     ]);
                   }
                 }}
@@ -267,7 +298,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     gap: 10,
   },
-   backIcon: {
+  backIcon: {
     width: 16,
     height: 16,
   },

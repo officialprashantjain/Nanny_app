@@ -24,10 +24,10 @@ import DrawerContent from "../menu_drawer/_DrawerContent";
 import { Modal, ActivityIndicator } from "react-native";
 import { useSelector, useDispatch } from "react-redux";
 import { getAllCourses } from "../../../src/services/courseService";
+import { getCounselorCategories } from "../../../src/services/counselorService";
 import AccessBlockedModal from "../../../src/components/subscription/AccessBlockedModal";
+import CounselorCategoryCard from "../../../src/components/home/CounselorCategoryCard";
 import { clearUser } from "../../../src/redux/slices/userSlice";
-
-const { width } = Dimensions.get("window");
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -58,27 +58,6 @@ const WEBINARS = [
   },
 ];
 
-const FEATURED_COURSES = [
-  {
-    id: "1",
-    title: "Cognitive Development",
-    description: "Enhance your child's thinking and problem-solving skills.",
-    rating: 4.8,
-  },
-  {
-    id: "2",
-    title: "Cognitive Development",
-    description: "Enhance your child's thinking and problem-solving skills.",
-    rating: 4.9,
-  },
-  {
-    id: "3",
-    title: "Cognitive Development",
-    description: "Enhance your child's thinking and problem-solving skills.",
-    rating: 4.7,
-  },
-];
-
 const EXPERTS = [
   {
     id: "1",
@@ -94,27 +73,6 @@ const EXPERTS = [
     id: "3",
     name: "Dr. Albert Flores",
     role: "Child Psychologist · 2–6 yrs",
-  },
-];
-
-const TRENDING_COURSES = [
-  {
-    id: "1",
-    title: "Cognitive Development",
-    description: "Enhance your child's thinking and problem-solving skills.",
-    rating: 4.9,
-  },
-  {
-    id: "2",
-    title: "Cognitive Development",
-    description: "Enhance your child's thinking and problem-solving skills.",
-    rating: 4.6,
-  },
-  {
-    id: "3",
-    title: "Cognitive Development",
-    description: "Enhance your child's thinking and problem-solving skills.",
-    rating: 4.8,
   },
 ];
 
@@ -157,10 +115,22 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [coursesLoading, setCoursesLoading] = useState(true);
   const [coursesError, setCoursesError] = useState(null);
+  const [counselorCategories, setCounselorCategories] = useState([]);
   const { selectedPlans } = useSelector((state) => state.user);
   const dispatch = useDispatch();
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedCoursePlans, setSelectedCoursePlans] = useState([]);
+
+  const fetchCounselorCategories = async () => {
+    try {
+      const result = await getCounselorCategories();
+      const data =
+        result?.data?.data?.categories || result?.data?.categories || [];
+      setCounselorCategories(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Home: fetchCounselorCategories error:", err);
+    }
+  };
 
   const fetchCourses = async () => {
     try {
@@ -176,10 +146,11 @@ export default function HomeScreen() {
     } catch (err) {
       // The 401 interceptor in api.js already handles session expiry globally.
       // We only need to capture non-auth errors here for display.
-      const errMsg = err?.response?.data?.error
-        || err?.response?.data?.message
-        || err?.message
-        || "Failed to load courses.";
+      const errMsg =
+        err?.response?.data?.error ||
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to load courses.";
       console.error("Home: fetchCourses error:", errMsg);
       setCoursesError(errMsg);
     } finally {
@@ -196,6 +167,7 @@ export default function HomeScreen() {
   // ─── Fetch Courses ───
   React.useEffect(() => {
     fetchCourses();
+    fetchCounselorCategories();
   }, [selectedPlans]);
 
   // ─── Auto-play Carousel ───
@@ -372,6 +344,32 @@ export default function HomeScreen() {
               contentContainerStyle={styles.horizontalList}
             />
           )}
+        </View>
+
+        {/* counslars categoryes  */}
+        <View style={styles.section}>
+          <View style={styles.sectionPadding}>
+            <SectionHeader title="Counselor Categories" actionLabel={null} />
+          </View>
+          <FlatList
+            data={counselorCategories}
+            keyExtractor={(item) => item._id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            nestedScrollEnabled={true}
+            renderItem={({ item }) => (
+              <CounselorCategoryCard
+                item={item}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(main)/tutor/Live_tutor_details",
+                    params: { categoryId: item._id },
+                  })
+                }
+              />
+            )}
+            contentContainerStyle={styles.horizontalList}
+          />
         </View>
 
         {/* ── Parent-Favorite Experts Section ── */}

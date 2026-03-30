@@ -12,61 +12,18 @@ import {
   Platform,
   TouchableWithoutFeedback,
   Keyboard,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Colors } from "../../../../src/constants/colors";
 import { Fonts } from "../../../../src/constants/fonts";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getMyBookings } from "../../../../src/services/counselorService";
 
 const { width, height } = Dimensions.get("window");
-
-const UPCOMING_BOOKINGS = [
-  {
-    id: "1",
-    title: "Math Support",
-    tutor: "Ralph Edwards · 10 Feb, 2024",
-    icon: require("../../../../assets/svgs/expert.svg"),
-    color: "#E0F2FE",
-  },
-  {
-    id: "2",
-    title: "Lesson Session",
-    tutor: "Ralph Edwards · 10 Feb, 2024",
-    icon: require("../../../../assets/svgs/expert.svg"),
-    color: "#F0F9FF",
-  },
-  {
-    id: "3",
-    title: "Behavior Guidance",
-    tutor: "Ralph Edwards · 10 Feb, 2024",
-    icon: require("../../../../assets/svgs/expert.svg"),
-    color: "#FDF2F2",
-  },
-];
-
-const PAST_BOOKINGS = [
-  {
-    id: "p1",
-    title: "Past Math Support",
-    tutor: "Ralph Edwards · 05 Feb, 2024",
-    icon: require("../../../../assets/svgs/expert.svg"),
-    color: "#E0F2FE",
-  },
-];
-
-const TIME_SLOTS = [
-  "09:30 - 10:00",
-  "10:30 - 11:00",
-  "11:00 - 11:30",
-  "12:30 - 01:00",
-  "04:00 - 04:30",
-  "05:00 - 05:30",
-  "06:30 - 07:00",
-  "07:30 - 08:00",
-];
 
 const CANCEL_REASONS = [
   "I found a better alternative",
@@ -88,6 +45,27 @@ export default function BookingScreen() {
   const [activeTab, setActiveTab] = useState("upcoming");
   const [menuVisible, setMenuVisible] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
+
+  const [loading, setLoading] = useState(true);
+  const [allBookings, setAllBookings] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const fetchBookings = async () => {
+    try {
+      setLoading(true);
+      const res = await getMyBookings();
+      console.log(res.data);
+      setAllBookings(res.data.bookings || []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    fetchBookings();
+  }, []);
 
   // Overlay States
   const [menuPosition, setMenuPosition] = useState({ x: 0, y: 0 });
@@ -180,7 +158,29 @@ export default function BookingScreen() {
     "DECEMBER",
   ];
 
-  const bookings = activeTab === "upcoming" ? UPCOMING_BOOKINGS : PAST_BOOKINGS;
+  const isUpcoming = (booking) => {
+    const sessionDate = new Date(booking.sessionDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Ignore time for comparison mapping
+    return sessionDate >= today;
+  };
+
+  const filteredUpcoming = allBookings.filter(
+    (b) =>
+      isUpcoming(b) &&
+      (b.counselorId?.name || "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()),
+  );
+  const filteredPast = allBookings.filter(
+    (b) =>
+      !isUpcoming(b) &&
+      (b.counselorId?.name || "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()),
+  );
+
+  const bookings = activeTab === "upcoming" ? filteredUpcoming : filteredPast;
 
   const openMenu = (booking, event) => {
     const { pageY, pageX } = event.nativeEvent;
@@ -230,9 +230,11 @@ export default function BookingScreen() {
             contentFit="contain"
           />
           <TextInput
-            placeholder="Search"
+            placeholder="Search bookings..."
             placeholderTextColor="#9CA3AF"
             style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
           />
         </View>
       </View>
@@ -268,33 +270,61 @@ export default function BookingScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.bookingList}>
-        {bookings.map((item) => (
-          <View key={item.id} style={styles.bookingCard}>
-            <View
-              style={[styles.iconContainer, { backgroundColor: item.color }]}
-            >
-              <Image
-                source={item.icon}
-                style={styles.cardImage}
-                contentFit="cover"
-              />
+        {loading ? (
+          <ActivityIndicator
+            size="large"
+            color={Colors.primary}
+            style={{ marginTop: 40 }}
+          />
+        ) : bookings.length === 0 ? (
+          <Text
+            style={{
+              textAlign: "center",
+              marginTop: 40,
+              color: Colors.neutral.medium,
+              fontFamily: Fonts.regular,
+            }}
+          >
+            {searchQuery ? "No matching bookings found." : "No bookings found."}
+          </Text>
+        ) : (
+          bookings.map((item) => (
+            <View key={item._id} style={styles.bookingCard}>
+              <View
+                style={[styles.iconContainer, { backgroundColor: "#E0F2FE" }]}
+              >
+                <Image
+                  source={
+                    item.counselorId?.profilePic
+                      ? { uri: item.counselorId.profilePic }
+                      : require("../../../../assets/svgs/expert.svg")
+                  }
+                  style={styles.cardImage}
+                  contentFit="cover"
+                />
+              </View>
+              <View style={styles.cardInfo}>
+                <Text style={styles.cardTitle}>
+                  {item.counselorId?.name || "Counselor Session"}
+                </Text>
+                <Text style={styles.cardSubTitle}>
+                  {item.counselorId?.specializations?.[0]?.name || "Session"} ·{" "}
+                  {formatDate(new Date(item.sessionDate))}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={(e) => openMenu(item, e)}
+                style={styles.dotsButton}
+              >
+                <Ionicons
+                  name="ellipsis-vertical"
+                  size={20}
+                  color={Colors.neutral.medium}
+                />
+              </TouchableOpacity>
             </View>
-            <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardSubTitle}>{item.tutor}</Text>
-            </View>
-            <TouchableOpacity
-              onPress={(e) => openMenu(item, e)}
-              style={styles.dotsButton}
-            >
-              <Ionicons
-                name="ellipsis-vertical"
-                size={20}
-                color={Colors.neutral.medium}
-              />
-            </TouchableOpacity>
-          </View>
-        ))}
+          ))
+        )}
       </ScrollView>
 
       <Modal visible={menuVisible} transparent animationType="none">
@@ -625,7 +655,7 @@ export default function BookingScreen() {
             </View>
 
             <Text style={styles.inputLabel}>Select a Slot</Text>
-            <View style={styles.slotsGrid}>
+            {/* <View style={styles.slotsGrid}>
               {TIME_SLOTS.map((slot) => (
                 <TouchableOpacity
                   key={slot}
@@ -645,7 +675,7 @@ export default function BookingScreen() {
                   </Text>
                 </TouchableOpacity>
               ))}
-            </View>
+            </View> */}
 
             {selectedSlot && (
               <TouchableOpacity

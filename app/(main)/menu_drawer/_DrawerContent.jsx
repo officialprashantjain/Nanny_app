@@ -12,11 +12,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
+import AuthService from "../../../src/services/authServices";
+import { removeToken } from "../../../src/utils/storage";
 
 const { width, height } = Dimensions.get("window");
 
 const MENU_ITEMS = [
-  { id: "home", label: "Home", icon: "home-outline", route: "/(main)/Home" },
   {
     id: "messages",
     label: "Messages",
@@ -50,6 +51,22 @@ const MENU_ITEMS = [
 ];
 
 export default function DrawerContent({ onClose }) {
+  const [profile, setProfile] = React.useState(null);
+
+  React.useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const res = await AuthService.getCustomerProfile();
+        if (res?.data?.data?.customer) {
+          setProfile(res.data.data.customer);
+        }
+      } catch (error) {
+        console.error("Failed to fetch profile in Drawer", error);
+      }
+    };
+    fetchProfile();
+  }, []);
+
   const handleNavigation = (route) => {
     onClose();
     router.push(route);
@@ -63,17 +80,17 @@ export default function DrawerContent({ onClose }) {
           <Ionicons name="close" size={24} color={Colors.black} />
         </TouchableOpacity>
         <Image
-          source={require("../../../assets/svgs/expert.svg")}
+          source={profile?.profilePic ? { uri: profile.profilePic } : require("../../../assets/svgs/expert.svg")}
           style={styles.profileImage}
           contentFit="cover"
         />
-        <Text style={styles.profileName}>Parth Sharma</Text>
-        <Text style={styles.profilePhone}>+91 777338215</Text>
+        <Text style={styles.profileName}>{profile?.name || "Customer"}</Text>
+        <Text style={styles.profilePhone}>{profile?.phoneNumber || "No specific phone configured"}</Text>
         <View style={styles.ratingRow}>
           {[1, 2, 3, 4, 5].map((s) => (
             <Ionicons key={s} name="star" size={14} color="#F59E0B" />
           ))}
-          <Text style={styles.ratingText}>4.5</Text>
+          <Text style={styles.ratingText}>5.0</Text>
         </View>
       </View>
 
@@ -92,8 +109,9 @@ export default function DrawerContent({ onClose }) {
 
         <TouchableOpacity
           style={[styles.menuItem, styles.logoutItem]}
-          onPress={() => {
+          onPress={async () => {
             onClose();
+            await removeToken();
             router.replace("/(onboarding)/welcome");
           }}
         >

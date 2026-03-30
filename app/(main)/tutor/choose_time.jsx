@@ -14,7 +14,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
@@ -22,6 +22,8 @@ import { Ionicons } from "@expo/vector-icons";
 const { width, height } = Dimensions.get("window");
 
 export default function ChooseTimeScreen() {
+  const params = useLocalSearchParams();
+  const { counselorId } = params;
   const insets = useSafeAreaInsets();
   const [isCalendarVisible, setIsCalendarVisible] = useState(false);
   const today = new Date();
@@ -244,7 +246,10 @@ export default function ChooseTimeScreen() {
                 onPress={() => {
                   setIsSlotVisible(false);
                   setTimeout(() => {
-                    router.push("/(main)/tutor/order_details");
+                    router.push({
+                      pathname: "/(main)/tutor/order_details",
+                      params: { counselorId, selectedDate, selectedSlot, childInfo }
+                    });
                   }, 300);
                 }}
               >
@@ -495,7 +500,7 @@ const styles = StyleSheet.create({
   datesGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
+    gap: (width - 48 - 280) / 6, // exactly 7 cells spacing
     rowGap: 12,
   },
   dateCell: {

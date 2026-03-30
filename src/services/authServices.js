@@ -16,6 +16,14 @@ const AuthService = {
         }
 
         return response;
+    },
+
+    getCustomerProfile: async () => {
+        return api.get('/auth/customer/profile');
+    },
+
+    updateCustomerProfile: async (body) => {
+        return api.put('/auth/customer/profile', body);
     }
 };
 

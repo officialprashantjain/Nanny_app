@@ -13,16 +13,40 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Colors } from "../../../src/constants/colors";
 import { Fonts } from "../../../src/constants/fonts";
 import { Ionicons } from "@expo/vector-icons";
+import { bookSession } from "../../../src/services/counselorService";
+import { ActivityIndicator, Alert } from "react-native";
 
 const { width } = Dimensions.get("window");
 
 export default function PaymentScreen() {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams();
   const [activeTab, setActiveTab] = useState("card");
+  const [loading, setLoading] = useState(false);
+
+  const handleCheckout = async () => {
+    try {
+      setLoading(true);
+      const [startTime, endTime] = params.selectedSlot.split(" - ");
+      await bookSession({
+        counselorId: params.counselorId,
+        sessionDate: params.selectedDate,
+        startTime,
+        endTime,
+        notes: params.childInfo,
+      });
+      router.replace("/(main)/tutor/payment_success");
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error", "Booking failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -138,9 +162,14 @@ export default function PaymentScreen() {
       >
         <TouchableOpacity
           style={styles.checkoutBtn}
-          onPress={() => router.replace("/(main)/tutor/razorpay_mock")}
+          onPress={handleCheckout}
+          disabled={loading}
         >
-          <Text style={styles.checkoutText}>Check Out</Text>
+          {loading ? (
+            <ActivityIndicator color={Colors.white} />
+          ) : (
+            <Text style={styles.checkoutText}>Check Out</Text>
+          )}
         </TouchableOpacity>
       </View>
     </SafeAreaView>
