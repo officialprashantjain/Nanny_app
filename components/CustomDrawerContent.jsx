@@ -15,6 +15,11 @@ export default function CustomDrawerContent(props) {
     { label: 'Messages', icon: require('../assets/icons/drawer-message.svg'), route: '/(main)/messages' },
     { label: 'Bookings', icon: require('../assets/icons/drawer-bookings.svg'), route: '/(main)/booking' },
     { label: 'My Courses', icon: require('../assets/icons/drawer-courses.svg'), route: '/(main)/course' },
+    { 
+    label: 'Social Media', 
+    icon: require('../assets/icons/socialmedia.png'), 
+    route: '/(main)/socialMedia' 
+  },
     { label: 'Rating & Reviews', icon: require('../assets/icons/drawer-review.svg'), route: '/(main)/ratings' },
     { label: 'Profile', icon: require('../assets/icons/drawer-profile.svg'), route: '/(main)/profile' },
     { label: 'Log Out', icon: require('../assets/icons/drawer-logout.svg'), route: '/(auth)/login' },

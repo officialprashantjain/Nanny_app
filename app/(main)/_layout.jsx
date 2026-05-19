@@ -82,6 +82,10 @@ export default function MainLayout() {
         name="subscription/index" 
         options={{ drawerItemStyle: { display: 'none' } }} 
       />
+      <Drawer.Screen 
+      name='socialMedia'
+      options={{ drawerItemStyle: { display: 'none' } }}
+      />
     </Drawer>
   );
 }
