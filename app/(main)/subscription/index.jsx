@@ -1,24 +1,19 @@
-import React from "react";
-import { SafeAreaView, StyleSheet } from "react-native";
-import { router } from "expo-router";
-import PlanSelection from "@/src/components/subscription/PlanSelection";
-import { Colors } from "@/src/constants/colors";
+import { View, Text, StyleSheet } from 'react-native';
+import { colors } from '../../../constants/color';
 
-const SubscriptionScreen = () => {
+export default function SubscriptionScreen() {
   return (
-    <SafeAreaView style={styles.container}>
-      <PlanSelection 
-        onComplete={() => router.push("/(main)/Home")}
-      />
-    </SafeAreaView>
+    <View style={styles.container}>
+      <Text>Subscription Screen</Text>
+    </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background.screen,
+    backgroundColor: colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
-
-export default SubscriptionScreen;

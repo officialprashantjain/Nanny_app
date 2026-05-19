@@ -3,8 +3,6 @@
 # dependencies
 node_modules/
 
-# env files
-
 # Expo
 .expo/
 dist/
@@ -38,11 +36,6 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-app-example
-
-android/
-androidold/
-
-ios/
-
-# https://stephub-pwa.vercel.app/TabNavigator
+# generated native folders
+/ios
+/android

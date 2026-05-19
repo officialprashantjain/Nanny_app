@@ -1,284 +1,259 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
-import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
-import { Colors } from "../../../src/constants/colors";
-import { Fonts } from "../../../src/constants/fonts";
-import { getCourseDetails } from "../../../src/services/courseService";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { CustomImage as Image } from "../../../components/CustomImage";
+import { useRouter } from "expo-router";
+import { colors } from "../../../constants/color";
+import { fonts } from "../../../constants/font";
 
 export default function SynopsisScreen() {
-  const insets = useSafeAreaInsets();
-  const { courseId, moduleId } = useLocalSearchParams();
-
-  const [moduleData, setModuleData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    const fetchDetails = async () => {
-      if (!courseId || !moduleId) {
-        setLoading(false);
-        return;
-      }
-      try {
-        setLoading(true);
-        const result = await getCourseDetails(courseId);
-        // api.get returns response.data, so result is { success, data }
-        const data = result?.data || result;
-        const mod = data.modules?.find((m) => m._id === moduleId);
-        setModuleData(mod || null);
-      } catch (err) {
-        console.error("SynopsisScreen: Failed to fetch:", err);
-        setError("Failed to load synopsis");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDetails();
-  }, [courseId, moduleId]);
-
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        <View style={styles.centerState}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  if (!moduleData) {
-    return (
-      <SafeAreaView style={styles.container} edges={["top"]}>
-        <View style={styles.centerState}>
-          <Text style={styles.errorText}>{error || "Module not found."}</Text>
-        </View>
-      </SafeAreaView>
-    );
-  }
-
-  // Process gain items: split by newline if string, or use as is if already array
-  const gainItems = typeof moduleData.whatYouWillGain === 'string' 
-    ? moduleData.whatYouWillGain.split('\n').filter(i => i.trim() !== '')
-    : moduleData.whatYouWillGain || [];
-
-  const whyItems = moduleData.problemThisSolves || [];
+  const router = useRouter();
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      {/* Header */}
+    <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+        >
           <Image
-            source={require("../../../assets/svgs/back-arrow.svg")}
+            source={require("../../../assets/icons/left-arrow.svg")}
             style={styles.backIcon}
             contentFit="contain"
           />
-          <Text style={styles.backText}>{moduleData.title}</Text>
         </TouchableOpacity>
+        <Text style={styles.headerTitle}>Synopsis</Text>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Main Title */}
-        <Text style={styles.mainTitle}>{moduleData.about || "What is this module about?"}</Text>
+        {/* <Text style={styles.mainTitle}>What is this modal about?</Text> */}
 
-        {/* Intro paragraph */}
-        {moduleData.summary ? (
-          <Text style={styles.introParagraph}>
-            {moduleData.summary}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>What is this module about?</Text>
+          <Text style={styles.sectionText}>
+            This comprehensive module is designed to develop foundational skills
+            in cognitive development . Through a combination of expert guidance,
+            interactive activities, and engaging videos, your child will explore
+            key concepts and develop practical abilities.
           </Text>
-        ) : null}
+        </View>
 
-        {/* Section: Why this matters */}
-        <Text style={styles.sectionTitle}>Why this matters right now</Text>
-        {moduleData.whyItMatters ? (
-          <Text style={styles.sectionSubtitle}>
-            {moduleData.whyItMatters}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>What you will learn</Text>
+          <View style={styles.bulletItem}>
+            <View style={styles.bullet} />
+            <Text style={styles.bulletText}>
+              Deeper understanding of core concepts
+            </Text>
+          </View>
+          <View style={styles.bulletItem}>
+            <View style={styles.bullet} />
+            <Text style={styles.bulletText}>
+              Practical activities you can do together
+            </Text>
+          </View>
+          <View style={styles.bulletItem}>
+            <View style={styles.bullet} />
+            <Text style={styles.bulletText}>
+              Expert guidance from child development specialists.
+            </Text>
+          </View>
+          <View style={styles.bulletItem}>
+            <View style={styles.bullet} />
+            <Text style={styles.bulletText}>
+              Progress tracking and celebration of milestones.
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Why this matters right now</Text>
+          <Text style={styles.sectionText}>
+            Early development of these skills creates a strong foundation for
+            academic success, personal growth, and healthy social relationships.
+            This module is specially designed for children aged 4-8 to learn at
+            their own pace.
           </Text>
-        ) : null}
-        
-        {whyItems.length > 0 && (
-          <View style={styles.bulletList}>
-            {whyItems.map((item, i) => (
-              <View key={i} style={styles.bulletRow}>
-                <Image
-                  source={require("../../../assets/svgs/pointer.svg")}
-                  style={styles.pointerIcon}
-                  contentFit="contain"
-                />
-                <Text style={styles.bulletText}>{item}</Text>
-              </View>
-            ))}
-          </View>
-        )}
+        </View>
 
-        {/* Section: What you will gain */}
-        <Text style={styles.sectionTitle}>What you will gain</Text>
-        {gainItems.length > 0 ? (
-          <View style={styles.bulletList}>
-            {gainItems.map((item, i) => (
-              <View key={i} style={styles.bulletRow}>
-                <Image
-                  source={require("../../../assets/svgs/pointer.svg")}
-                  style={styles.pointerIcon}
-                  contentFit="contain"
-                />
-                <Text style={styles.bulletText}>{item}</Text>
-              </View>
-            ))}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>What this module is NOT</Text>
+          <Text style={styles.sectionText}>
+            This is not a replacement for professional advice. If you have
+            concerns about your child's development, please consult with a
+            qualified professional. This module is an educational supplement
+            designed to support healthy development.
+          </Text>
+        </View>
+
+        <View style={styles.infoCardRow}>
+          <View style={styles.infoCard}>
+            <View style={styles.infoIconWrapper}>
+              <Image
+                source={require("../../../assets/icons/clock.svg")}
+                style={styles.infoIcon}
+                tintColor={colors.primary}
+              />
+            </View>
+            <View>
+              <Text style={styles.infoLabel}>Time Commitment</Text>
+              <Text style={styles.infoValue}>30 Mins per week</Text>
+            </View>
           </View>
-        ) : (
-          <Text style={styles.sectionSubtitle}>No gain items listed yet.</Text>
-        )}
+        </View>
       </ScrollView>
 
-      {/* Bottom CTA */}
-      <View
-        style={[
-          styles.bottomBar,
-          { paddingBottom: Math.max(insets.bottom, 24) },
-        ]}
-      >
+      <View style={styles.footer}>
         <TouchableOpacity
-          style={styles.watchBtn}
-          onPress={() => router.push({
-            pathname: "/(main)/course/playing",
-            params: { courseId, moduleId }
-          })}
+          style={[styles.watchButton, { backgroundColor: colors.secondary }]}
+          onPress={() => router.push("/(main)/course/play")}
         >
-          <Text style={styles.watchBtnText}>Watch First Video</Text>
+          <Text style={styles.watchText}>Watch Experts</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
 }
 
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
-  },
-  centerState: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  errorText: {
-    fontSize: 14,
-    color: Colors.ui.red,
-    fontFamily: Fonts.regular,
-    textAlign: "center",
-    paddingHorizontal: 20,
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 15,
   },
-  backBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+  backButton: {
+    padding: 5,
+    marginRight: 10,
+    justifyContent: "center",
   },
   backIcon: {
+    width: 14,
+    height: 14,
+    tintColor: colors.description,
+  },
+  headerTitle: {
+    fontFamily: fonts.rubikBold,
+    fontSize: 20,
+    fontWeight: "bold",
+    color: colors.description,
+    flex: 1,
+  },
+  scrollContent: {
+    padding: 25,
+    paddingBottom: 160,
+  },
+  mainTitle: {
+    fontFamily: fonts.chocoShake,
+    fontSize: 28,
+    color: colors.primary,
+    marginBottom: 25,
+  },
+  section: {
+    marginBottom: 30,
+  },
+  sectionTitle: {
+    fontFamily: fonts.chocoShake,
+    fontSize: 22,
+    color: colors.description,
+    marginBottom: 12,
+  },
+  sectionText: {
+    fontFamily: fonts.rubik,
+    fontSize: 14,
+    color: colors.description,
+    lineHeight: 22,
+    opacity: 0.8,
+  },
+  bulletItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    marginBottom: 10,
+    paddingRight: 20,
+  },
+  bullet: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.description,
+    marginTop: 8,
+    marginRight: 12,
+  },
+  bulletText: {
+    fontFamily: fonts.rubik,
+    fontSize: 14,
+    color: colors.description,
+    lineHeight: 22,
+    opacity: 0.8,
+  },
+  infoCardRow: {
+    marginBottom: 20,
+    marginTop: 10,
+  },
+  infoCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.background,
+    padding: 16,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.background,
+  },
+  infoIconWrapper: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    // backgroundColor: '#E0F2FE',
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 15,
+  },
+  infoIcon: {
     width: 20,
     height: 20,
   },
-  backText: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: Colors.neutral.darker,
-    fontFamily: Fonts.regular,
+  infoLabel: {
+    fontFamily: fonts.rubik,
+    fontSize: 14,
+    color: colors.description,
+    opacity: 0.5,
   },
-
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 30,
+  infoValue: {
+    fontFamily: fonts.chocoShake,
+    fontSize: 22,
+    color: colors.description,
   },
-  mainTitle: {
-    fontSize: 25,
-    fontWeight: "700",
-    color: Colors.neutral.darker,
-    fontFamily: Fonts.regular,
-    lineHeight: 34,
-    marginBottom: 14,
+  footer: {
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    padding: 20,
+    backgroundColor: colors.background,
   },
-  introParagraph: {
-    fontSize: 15,
-    color: Colors.neutral.medium,
-    fontFamily: Fonts.regular,
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: Colors.neutral.darker,
-    fontFamily: Fonts.regular,
-    marginBottom: 8,
-  },
-  sectionSubtitle: {
-    fontSize: 15,
-    color: Colors.neutral.medium,
-    fontFamily: Fonts.regular,
-    lineHeight: 20,
-    marginBottom: 12,
-  },
-  bulletList: {
-    marginBottom: 24,
-    gap: 10,
-  },
-  bulletRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-  },
-  pointerIcon: {
-    width: 6,
-    height: 6,
-    marginTop: 7,
-  },
-  bulletText: {
-    flex: 1,
-    fontSize: 15,
-    color: Colors.neutral.medium,
-    fontFamily: Fonts.regular,
-    lineHeight: 20,
-  },
-  bottomBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: Colors.white,
-    borderTopWidth: 1,
-    borderTopColor: Colors.neutral.lighter,
-  },
-  watchBtn: {
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
+  watchButton: {
+    backgroundColor: colors.secondary,
+    paddingVertical: 18,
+    borderRadius: 30,
     alignItems: "center",
+    marginBottom: 60,
   },
-  watchBtnText: {
+  watchText: {
+    fontFamily: fonts.rubikBold,
     fontSize: 16,
-    fontWeight: "700",
-    color: Colors.white,
-    fontFamily: Fonts.regular,
+    color: colors.white,
+    fontWeight: "bold",
   },
 });

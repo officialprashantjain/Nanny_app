@@ -1,254 +1,223 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Modal,
-  FlatList,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
-import { Colors } from "@/src/constants/colors";
-import { Fonts } from "@/src/constants/fonts";
-import AuthHeader from "@/src/components/ui/auth/AuthHeader";
-import AuthTitle from "@/src/components/ui/auth/AuthTitle";
-import AuthInput from "@/src/components/ui/auth/AuthInput";
-import AuthButton from "@/src/components/ui/auth/AuthButton";
-import { Ionicons } from "@expo/vector-icons";
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Entypo } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { colors } from '../../../constants/color';
+import { fonts } from '../../../constants/font';
+import { SignUpHeader } from '../../../components/SignUpHeader';
+import { CustomButton } from '../../../components/CustomButton';
+import { CustomInput } from '../../../components/CustomInput';
+
+const COLLEGES = [
+  'Harvard University',
+  'Stanford University',
+  'Massachusetts Institute of Technology',
+  'University of Oxford',
+  'University of Cambridge',
+  'Indian Institute of Technology Delhi',
+  'Indian Institute of Management Bangalore',
+  'University of Delhi',
+];
 
 const MAJORS = [
-  "Computer Science Engineering",
-  "Mechanical Engineering",
-  "Business Administration",
-  "Graphic Design",
-  "Psychology",
-  "Data Science",
-  "Medicine",
+  'Computer Science',
+  'Mechanical Engineering',
+  'Electrical Engineering',
+  'Business Administration',
+  'Medicine',
+  'Arts & Humanities',
+  'Psychology',
+  'Economics',
 ];
 
-const UNIVERSITIES = [
-  "University of Philadelphia",
-  "Stanford University",
-  "MIT",
-  "University of Cambridge",
-  "Oxford University",
-  "Indian Institute of Technology",
-];
+export default function EducationScreen() {
+  const router = useRouter();
+  const [universityId, setUniversityId] = useState('');
+  const [major, setMajor] = useState('');
+  const [university, setUniversity] = useState('');
+  const [showUniversityDropdown, setShowUniversityDropdown] = useState(false);
+  const [showMajorDropdown, setShowMajorDropdown] = useState(false);
 
-const Education = () => {
-  const [edu, setEdu] = useState({
-    universityId: "",
-    major: "",
-    university: "",
-  });
-
-  const [pickerConfig, setPickerConfig] = useState({
-    visible: false,
-    title: "",
-    data: [],
-    onSelect: () => {},
-  });
-
-  const handleOpenPicker = (type) => {
-    if (type === "major") {
-      setPickerConfig({
-        visible: true,
-        title: "Select Major",
-        data: MAJORS,
-        onSelect: (item) => setEdu({ ...edu, major: item }),
-      });
-    } else if (type === "university") {
-      setPickerConfig({
-        visible: true,
-        title: "Select University",
-        data: UNIVERSITIES,
-        onSelect: (item) => setEdu({ ...edu, university: item }),
-      });
-    }
+  const toggleUniversity = () => {
+    setShowUniversityDropdown(!showUniversityDropdown);
+    setShowMajorDropdown(false);
   };
 
-  const handleContinue = () => {
-    router.push("/(auth)/signup/upload-photo");
+  const toggleMajor = () => {
+    setShowMajorDropdown(!showMajorDropdown);
+    setShowUniversityDropdown(false);
   };
-
-  const DropdownTrigger = ({ value, placeholder, onPress }) => (
-    <TouchableOpacity style={styles.dropdownTrigger} onPress={onPress}>
-      <Text style={[styles.dropdownText, !value && styles.placeholderText]}>
-        {value || placeholder}
-      </Text>
-      <Ionicons name="chevron-down" size={20} color="#666" />
-    </TouchableOpacity>
-  );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <AuthHeader />
-        <View style={styles.content}>
-          <AuthTitle
-            title="Your education"
-            description="Provide your educational information"
-          />
-
-          <AuthInput
-            label="University ID"
-            value={edu.universityId}
-            onChangeText={(text) => setEdu({ ...edu, universityId: text })}
-            placeholder="189204 8923"
-          />
-
-          <View style={styles.fieldContainer}>
-            <Text style={styles.label}>Major</Text>
-            <DropdownTrigger
-              value={edu.major}
-              placeholder="Select the major"
-              onPress={() => handleOpenPicker("major")}
-            />
-          </View>
-
-          <View style={styles.fieldContainer}>
-            <Text style={styles.label}>University</Text>
-            <DropdownTrigger
-              value={edu.university}
-              placeholder="Select the university"
-              onPress={() => handleOpenPicker("university")}
-            />
-          </View>
-
-          <AuthButton title="Continue" onPress={handleContinue} />
-        </View>
-      </ScrollView>
-
-      <Modal
-        visible={pickerConfig.visible}
-        transparent={true}
-        animationType="slide"
-        onRequestClose={() =>
-          setPickerConfig({ ...pickerConfig, visible: false })
-        }
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
+      <SignUpHeader />
+      
+      <KeyboardAvoidingView 
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.content}
       >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setPickerConfig({ ...pickerConfig, visible: false })}
-        >
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>{pickerConfig.title}</Text>
-              <TouchableOpacity
-                onPress={() =>
-                  setPickerConfig({ ...pickerConfig, visible: false })
-                }
-              >
-                <Ionicons name="close" size={24} color="#333" />
+        <View style={styles.topSection}>
+          <Text style={styles.title}>Your education</Text>
+          <Text style={styles.subtitle}>Tell us about your highest qualification</Text>
+          
+          <Text style={styles.sublabel}>University ID</Text>
+          <CustomInput 
+            placeholder="e.g. 12345678"
+            value={universityId}
+            onChangeText={setUniversityId}
+            inputStyle={{ borderColor: colors.description }}
+          />
+
+          <Text style={styles.sublabel}>Major</Text>
+          <CustomInput 
+            placeholder="Select or Type Major"
+            value={major}
+            onChangeText={setMajor}
+            rightIcon={
+              <TouchableOpacity onPress={toggleMajor}>
+                <Entypo name="chevron-small-down" size={24} color={colors.description} />
               </TouchableOpacity>
-            </View>
-            <FlatList
-              data={pickerConfig.data}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.pickerItem}
+            }
+            inputStyle={{ borderColor: colors.description }}
+          />
+          {showMajorDropdown && (
+            <ScrollView style={styles.inlineDropdown} nestedScrollEnabled>
+              {MAJORS.filter(m => m.toLowerCase().includes(major.toLowerCase())).map((item) => (
+                <TouchableOpacity 
+                  key={item}
+                  style={styles.collegeItem}
                   onPress={() => {
-                    pickerConfig.onSelect(item);
-                    setPickerConfig({ ...pickerConfig, visible: false });
+                    setMajor(item);
+                    setShowMajorDropdown(false);
                   }}
                 >
-                  <Text style={styles.pickerItemText}>{item}</Text>
+                  <Text style={styles.collegeText}>{item}</Text>
                 </TouchableOpacity>
-              )}
-              ItemSeparatorComponent={() => <View style={styles.separator} />}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
+              ))}
+            </ScrollView>
+          )}
+
+          <Text style={styles.sublabel}>University</Text>
+          <CustomInput 
+            placeholder="Select or Type University"
+            value={university}
+            onChangeText={setUniversity}
+            rightIcon={
+              <TouchableOpacity onPress={toggleUniversity}>
+                <Entypo name="chevron-small-down" size={24} color={colors.description} />
+              </TouchableOpacity>
+            }
+            inputStyle={{ borderColor: colors.description }}
+          />
+          {showUniversityDropdown && (
+            <ScrollView style={styles.inlineDropdown} nestedScrollEnabled>
+              {COLLEGES.filter(c => c.toLowerCase().includes(university.toLowerCase())).map((item) => (
+                <TouchableOpacity 
+                  key={item}
+                  style={styles.collegeItem}
+                  onPress={() => {
+                    setUniversity(item);
+                    setShowUniversityDropdown(false);
+                  }}
+                >
+                  <Text style={styles.collegeText}>{item}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+
+        <View style={styles.footer}>
+          <CustomButton 
+            title="Continue" 
+            onPress={() => router.push('/(auth)/signup/photo')} 
+            disabled={!universityId || !major || !university}
+            style={{
+              borderRadius: 30,
+            }}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background.screen,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 25,
-    paddingTop: 10,
+    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
-    marginTop: 20,
+    paddingHorizontal: 25,
+    paddingTop: 40,
+    justifyContent: 'space-between',
   },
-  fieldContainer: {
-    marginBottom: 20,
+  topSection: {
+    alignItems: 'flex-start',
+    width: '100%',
   },
-  label: {
-    fontSize: 14,
-    color: "#333",
+  title: {
+    fontFamily: fonts.chocoShake,
+    fontSize: 28,
+    color: colors.primary,
+    textAlign: 'left',
+    marginBottom: 10,
+  },
+  subtitle: {
+    fontFamily: fonts.rubik,
+    fontSize: 16,
+    color: colors.description,
+    textAlign: 'left',
+    marginBottom: 40,
+  },
+  sublabel: {
+    fontFamily: fonts.rubik,
+    fontSize: 16,
+    color: colors.description,
+    fontWeight: 'bold',
     marginBottom: 8,
-    fontWeight: "500",
-    fontFamily: Fonts.regular,
   },
   dropdownTrigger: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: "#E6E6E6",
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    height: 50,
-    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    width: '100%',
+    height: 58,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   dropdownText: {
     fontSize: 16,
-    color: "#333",
-    fontFamily: Fonts.regular,
+    fontFamily: fonts.rubik,
+    color: colors.description,
   },
-  placeholderText: {
-    color: "#999",
+  footer: {
+    marginBottom: 60,
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "flex-end",
+  inlineDropdown: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#f0f0f0',
+    borderRadius: 12,
+    marginTop: 4,
+    marginBottom: 16,
+    maxHeight: 200,
+    width: '100%',
+    overflow: 'hidden',
   },
-  modalContent: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-    maxHeight: "60%",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 20,
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    fontFamily: Fonts.regular,
-    color: "#333",
-  },
-  pickerItem: {
+  collegeItem: {
     paddingVertical: 15,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
   },
-  pickerItemText: {
+  collegeText: {
     fontSize: 16,
-    color: "#333",
-    fontFamily: Fonts.regular,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: "#F0F0F0",
+    fontFamily: fonts.rubik,
+    color: colors.description,
   },
 });
-
-export default Education;
