@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { useRouter } from 'expo-router';
 import { CustomImage as Image } from './CustomImage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/color';
@@ -9,9 +10,29 @@ const { width } = Dimensions.get('window');
 export function SocialTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
 
+  const focusedOptions = descriptors[state.routes[state.index].key].options;
+
+  const router = useRouter();
+
+  if (focusedOptions.tabBarStyle?.display === 'none') {
+    return null;
+  }
+
   return (
     <View style={[styles.container, { bottom: insets.bottom + 0 }]}>
       <View style={styles.tabBar}>
+        {/* Custom Home Icon to navigate out of Social Media */}
+        <TouchableOpacity
+          style={styles.tabItem}
+          onPress={() => router.push('/(main)/home')}
+        >
+          <Image
+            source={require('../assets/icons/home-nav.svg')}
+            style={styles.icon}
+            contentFit="contain"
+          />
+        </TouchableOpacity>
+
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
 
@@ -31,8 +52,8 @@ export function SocialTabBar({ state, descriptors, navigation }) {
 
           if (route.name === 'index') {
             icon = isFocused
-              ? require('../assets/icons/home-nav.svg')
-              : require('../assets/icons/home-nav.svg');
+              ? require('../assets/icons/feed.svg')
+              : require('../assets/icons/feed.svg');
           } else if (route.name === 'reels') {
             icon = isFocused
               ? require('../assets/icons/reels.png')

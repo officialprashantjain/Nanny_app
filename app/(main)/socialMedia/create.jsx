@@ -5,19 +5,50 @@ import { CustomImage as Image } from '../../../components/CustomImage';
 import { colors } from '../../../constants/color';
 import { fonts } from '../../../constants/font';
 
+import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
+
 const OPTIONS = [
-  { label: 'Upload Reel', icon: require('../../../assets/icons/upload-pic.svg') },
-  { label: 'Create Post', icon: require('../../../assets/icons/add-new.svg') },
-  { label: 'Ask Question', icon: require('../../../assets/icons/support.svg') },
+  { 
+    label: 'Upload Reel', 
+    icon: require('../../../assets/icons/reels.png'),
+    type: 'reel'
+  },
+  { 
+    label: 'Create Post', 
+    icon: require('../../../assets/icons/post.svg'),
+    type: 'post'
+  },
 ];
 
 export default function CreateScreen() {
+  const router = useRouter();
+
+  const handleOptionPress = async (type) => {
+    if (type === 'reel') {
+      // const result = await ImagePicker.launchImageLibraryAsync({
+      //   mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+      //   allowsEditing: true,
+      //   quality: 1,
+      // });
+
+      // if (!result.canceled) {
+       
+      // }
+      router.push('/(main)/socialMedia/uploadReelEdit');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <Text style={styles.title}>Create</Text>
       <View style={styles.list}>
         {OPTIONS.map((opt, i) => (
-          <TouchableOpacity key={i} style={styles.option}>
+          <TouchableOpacity 
+            key={i} 
+            style={styles.option}
+            onPress={() => handleOptionPress(opt.type)}
+          >
             <View style={styles.iconWrap}>
               <Image source={opt.icon} style={styles.icon} contentFit="contain" />
             </View>
@@ -62,7 +93,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.background,
+    // backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 15,

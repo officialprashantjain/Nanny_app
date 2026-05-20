@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { CustomImage as Image } from '../../../components/CustomImage';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FontAwesome, Ionicons, Feather, Entypo } from '@expo/vector-icons';
 import Animated, {
@@ -29,6 +29,7 @@ const DUMMY_REELS = [
   {
     id: '1',
     videoUri: require('../../../assets/icons/reel3.mp4'),
+    mediaType: 'video',
     user: {
       name: 'rht__yt',
       avatar: require('../../../assets/icons/nanny-image.svg'),
@@ -43,6 +44,7 @@ const DUMMY_REELS = [
   {
     id: '2',
     videoUri: require('../../../assets/icons/reel2.mp4'),
+    mediaType: 'video',
     user: {
       name: 'priya_sharma',
       avatar: require('../../../assets/icons/expert-image.svg'),
@@ -57,6 +59,7 @@ const DUMMY_REELS = [
   {
     id: '3',
     videoUri: require('../../../assets/icons/reel1.mp4'),
+    mediaType: 'video',
     user: {
       name: 'dr.sarah_w',
       avatar: require('../../../assets/icons/nanny-image.svg'),
@@ -71,6 +74,7 @@ const DUMMY_REELS = [
    {
     id: '4',
     videoUri: require('../../../assets/icons/reel4.mp4'),
+    mediaType: 'video',
     user: {
       name: 'dr.sarah_w',
       avatar: require('../../../assets/icons/nanny-image.svg'),
@@ -85,6 +89,7 @@ const DUMMY_REELS = [
      {
     id: '5',
     videoUri: require('../../../assets/icons/reel5.mp4'),
+    mediaType: 'video',
     user: {
       name: 'dr.sarah_w',
       avatar: require('../../../assets/icons/nanny-image.svg'),
@@ -100,7 +105,10 @@ const DUMMY_REELS = [
 
 
 const ReelVideo = memo(({ videoUri, isActive, isPaused, isMuted }) => {
-  const player = useVideoPlayer(videoUri, (p) => {
+  const source = React.useMemo(() => {
+    return typeof videoUri === 'string' ? { uri: videoUri } : videoUri;
+  }, [videoUri]);
+  const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = isMuted;
   });
@@ -111,7 +119,7 @@ const ReelVideo = memo(({ videoUri, isActive, isPaused, isMuted }) => {
     } else {
       player.pause();
     }
-  }, [isActive, isPaused, player]);
+  }, [isActive, isPaused, player, videoUri]);
 
   React.useEffect(() => {
     player.muted = isMuted;
@@ -131,6 +139,13 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
   const [expanded, setExpanded] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const scale = useSharedValue(1);
+
+  // Reset pause state every time this reel becomes the active one
+  React.useEffect(() => {
+    if (isActive) {
+      setIsPaused(false);
+    }
+  }, [isActive]);
 
   // This keeps exactly 3 players in memory (Prev, Current, Next)
   const isNear = isActive || Math.abs(index - activeIndex) <= 1;
@@ -158,25 +173,33 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
     <View style={styles.reelContainer}>
       <StatusBar hidden />
 
-      <TouchableWithoutFeedback onPress={handleVideoTap}>
-        <View style={StyleSheet.absoluteFill}>
-          {isNear ? (
+      <View style={StyleSheet.absoluteFill}>
+        {isNear ? (
+          item.mediaType === 'image' ? (
+            <Image source={{ uri: item.videoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          ) : (
             <ReelVideo
               videoUri={item.videoUri}
               isActive={isActive}
               isPaused={isPaused}
               isMuted={isMuted}
             />
-          ) : (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: '#111' }]} />
-          )}
-          {isPaused && (
-            <View style={styles.pauseOverlay}>
-              <Ionicons name="play" size={60} color="rgba(255,255,255,0.75)" />
-            </View>
-          )}
-        </View>
-      </TouchableWithoutFeedback>
+          )
+        ) : (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#111' }]} />
+        )}
+        
+        {/* Transparent overlay strictly above the video to ensure it intercepts ALL touches */}
+        <TouchableWithoutFeedback onPress={handleVideoTap}>
+          <View style={StyleSheet.absoluteFill}>
+            {isPaused && (
+              <View style={styles.pauseOverlay}>
+                <Ionicons name="play" size={60} color="rgba(255,255,255,0.75)" />
+              </View>
+            )}
+          </View>
+        </TouchableWithoutFeedback>
+      </View>
 
       <TouchableOpacity style={styles.muteBtn} onPress={onMuteToggle} activeOpacity={0.8}>
         <Ionicons
@@ -200,12 +223,12 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
           <Text style={styles.sidebarCount}>{formatCount(item.likes)}</Text>
         </View>
 
-        <View style={styles.sidebarAction}>
+        {/* <View style={styles.sidebarAction}>
           <TouchableOpacity activeOpacity={0.8}>
             <Ionicons name="chatbubble-outline" size={28} color={colors.white} />
           </TouchableOpacity>
           <Text style={styles.sidebarCount}>{formatCount(item.comments)}</Text>
-        </View>
+        </View> */}
 
         <View style={styles.sidebarAction}>
           <TouchableOpacity activeOpacity={0.8}>
@@ -225,7 +248,7 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
         <View style={styles.userRow}>
           <Image source={item.user.avatar} style={styles.avatar} contentFit="cover" />
           <Text style={styles.username}>{item.user.name}</Text>
-          <TouchableOpacity
+          {/* <TouchableOpacity
             style={[styles.followBtn, item.isFollowing && styles.followingBtn]}
             onPress={() => toggleFollow(item.id)}
             activeOpacity={0.8}
@@ -233,7 +256,7 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
             <Text style={[styles.followText, item.isFollowing && styles.followingText]}>
               {item.isFollowing ? 'Following' : 'Follow'}
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
 
         <TouchableOpacity onPress={() => setExpanded(!expanded)} activeOpacity={0.9}>
@@ -262,10 +285,33 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
 
 
 export default function ReelsScreen() {
+  const { newReelUri, newCaption, newMediaType } = useLocalSearchParams();
   const [reels, setReels] = useState(DUMMY_REELS);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const insets = useSafeAreaInsets();
+
+  React.useEffect(() => {
+    if (newReelUri && !reels.some((r) => r.videoUri === newReelUri)) {
+      const newReel = {
+        id: `local-${Date.now()}`,
+        videoUri: newReelUri,
+        user: {
+          name: 'Me', // Assuming "Me" for currently logged-in user
+          avatar: require('../../../assets/icons/nanny-image.svg'),
+        },
+        likes: 0,
+        comments: 0,
+        shares: 0,
+        isLiked: false,
+        isFollowing: false,
+        caption: newCaption || '',
+        mediaType: newMediaType || 'video',
+      };
+      setReels((prev) => [newReel, ...prev]);
+      setActiveIndex(0);
+    }
+  }, [newReelUri, newCaption]);
 
   useFocusEffect(
     useCallback(() => {

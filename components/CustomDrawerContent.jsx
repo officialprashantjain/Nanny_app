@@ -17,7 +17,7 @@ export default function CustomDrawerContent(props) {
     { label: 'My Courses', icon: require('../assets/icons/drawer-courses.svg'), route: '/(main)/course' },
     { 
     label: 'Social Media', 
-    icon: require('../assets/icons/socialmedia.png'), 
+    icon: require('../assets/icons/socialmedia2.svg'), 
     route: '/(main)/socialMedia' 
   },
     { label: 'Rating & Reviews', icon: require('../assets/icons/drawer-review.svg'), route: '/(main)/ratings' },

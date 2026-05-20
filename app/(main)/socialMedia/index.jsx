@@ -96,9 +96,9 @@ const PostItem = memo(({ item, toggleLike }) => {
           </View>
         </View>
         <View style={styles.topleftContaner}>
-          <TouchableOpacity>
+          {/* <TouchableOpacity>
             <Text>Follow</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
           
               <TouchableOpacity>
           <Entypo name="dots-three-vertical" size={20} color={colors.description} />
@@ -136,10 +136,10 @@ const PostItem = memo(({ item, toggleLike }) => {
             </Animated.View>
             <Text style={[styles.actionText, item.isLiked && { color: colors.primary }]}>{item.likes}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
+          {/* <TouchableOpacity style={styles.actionButton}>
             <Ionicons name="chatbubble-outline" size={24} color={colors.description} />
             <Text style={styles.actionText}>{item.comments}</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
           <TouchableOpacity style={styles.actionButton}>
             <Feather name="send" size={24} color={colors.description} />
              <Text style={styles.actionText}>{item.shares}</Text>
