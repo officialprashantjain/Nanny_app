@@ -33,8 +33,15 @@ export default function UploadReelEditScreen() {
     useCallback(() => {
       return () => {
         if (player && mediaType === 'video') {
-          player.pause();
+          try {
+            player.pause();
+          } catch (e) {
+            // Native lifecycle race condition: player sometimes releases first.
+          }
         }
+        // Force the screen to be empty/null when returning back later
+        setMediaUri(null);
+        setMediaType(null);
       };
     }, [player, mediaType])
   );

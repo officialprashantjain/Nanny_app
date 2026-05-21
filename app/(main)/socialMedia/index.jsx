@@ -1,12 +1,13 @@
-import React, { useState, memo } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Dimensions } from 'react-native';
+import React, { useState, memo, useCallback, useRef } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Dimensions, TouchableWithoutFeedback } from 'react-native';
 import { CustomImage as Image } from '../../../components/CustomImage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../../constants/color';
 import { fonts } from '../../../constants/font';
 import { AntDesign, Ionicons, Feather, Entypo, FontAwesome } from '@expo/vector-icons';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence, withTiming } from 'react-native-reanimated';
-
+import { useVideoPlayer, VideoView } from 'expo-video';
 
 const { width } = Dimensions.get('window');
 
@@ -18,6 +19,7 @@ const DUMMY_POSTS = [
       avatar: require('../../../assets/icons/nanny-image.svg'),
       role: 'Pediatrician'
     },
+    mediaType: 'image',
     image: require('../../../assets/icons/post3.png'),
     likes: 124,
     comments: 18,
@@ -33,11 +35,12 @@ const DUMMY_POSTS = [
       avatar: require('../../../assets/icons/expert-image.svg'),
       role: 'Parent'
     },
-    image: require('../../../assets/icons/post2.svg'),
+    mediaType: 'video',
+    videoUri: require('../../../assets/icons/reel1.mp4'),
     likes: 89,
     comments: 12,
     shares: 3,
-    imageRatio: 1.5,
+    imageRatio: 0.5625, // 9/16 for typical reels
     caption: 'Finally tried the sensory play activities from the last webinar. The kids loved it! Highly recommend the course.',
     time: '5 hours ago'
   },
@@ -48,6 +51,7 @@ const DUMMY_POSTS = [
       avatar: require('../../../assets/icons/nanny-image.svg'),
       role: 'Pediatrician'
     },
+    mediaType: 'image',
     image: require('../../../assets/icons/post3.png'),
     likes: 124,
     comments: 18,
@@ -56,11 +60,112 @@ const DUMMY_POSTS = [
     caption: 'Essential tips for your baby\'s first month. Remember to keep a consistent sleep schedule! 👶✨',
     time: '2 hours ago'
   },
+    {
+    id: '4',
+    user: {
+      name: 'Priya Sharma',
+      avatar: require('../../../assets/icons/expert-image.svg'),
+      role: 'Parent'
+    },
+    mediaType: 'video',
+    videoUri: require('../../../assets/icons/reel4.mp4'),
+    likes: 89,
+    comments: 12,
+    shares: 3,
+    imageRatio: 0.5625, // 9/16 for typical reels
+    caption: 'Finally tried the sensory play activities from the last webinar. The kids loved it! Highly recommend the course.',
+    time: '5 hours ago'
+  },
 ];
 
-const PostItem = memo(({ item, toggleLike }) => {
+const UploadProgressIndicator = memo(({ uploadData, onComplete }) => {
+  const animatedWidth = useSharedValue(0);
+
+  React.useEffect(() => {
+    animatedWidth.value = withTiming(100, { duration: 20000 }); // 20 seconds
+    const timer = setTimeout(() => {
+      onComplete(uploadData);
+    }, 20000);
+    return () => clearTimeout(timer);
+  }, [uploadData, onComplete, animatedWidth]);
+
+  const progressStyle = useAnimatedStyle(() => ({
+    width: `${animatedWidth.value}%`
+  }));
+
+  const source = React.useMemo(() => {
+    return typeof uploadData.videoUri === 'string' ? { uri: uploadData.videoUri } : uploadData.videoUri;
+  }, [uploadData]);
+
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.play(); // Auto starts without audio specifically for the tiny UI icon
+  });
+
+  return (
+    <View style={styles.uploadContainer}>
+      <View style={styles.uploadBox}>
+        <View style={styles.uploadRow}>
+          <View style={styles.uploadPreview}>
+            {uploadData.mediaType === 'video' ? (
+              <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
+            ) : (
+              <Image source={typeof uploadData.videoUri === 'string' ? { uri: uploadData.videoUri } : uploadData.videoUri} style={StyleSheet.absoluteFill} contentFit="cover" />
+            )}
+          </View>
+          <Text style={styles.uploadText}>Keep ParentHub open to finish posting...</Text>
+        </View>
+        <View style={styles.progressBarBackground}>
+          <Animated.View style={[styles.progressBarFill, progressStyle]} />
+        </View>
+      </View>
+    </View>
+  );
+});
+
+const FeedVideo = memo(({ videoUri, isActive, isPaused, isMuted, videoStyle }) => {
+  const source = React.useMemo(() => {
+    return typeof videoUri === 'string' ? { uri: videoUri } : videoUri;
+  }, [videoUri]);
+  
+  const player = useVideoPlayer(source, (p) => {
+    p.loop = true;
+    p.muted = isMuted; 
+  });
+
+  React.useEffect(() => {
+    if (isActive && !isPaused) {
+      player.play();
+    } else {
+      player.pause();
+    }
+  }, [isActive, isPaused, player, videoUri]);
+
+  React.useEffect(() => {
+    player.muted = isMuted;
+  }, [player, isMuted]);
+
+  return (
+    <VideoView
+      player={player}
+      style={videoStyle}
+      contentFit="cover"
+      nativeControls={false}
+    />
+  );
+});
+
+const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle }) => {
   const scale = useSharedValue(1);
   const [aspectRatio, setAspectRatio] = useState(item.imageRatio || 1);
+  const [isPaused, setIsPaused] = useState(false);
+
+  React.useEffect(() => {
+    if (isActive) {
+      setIsPaused(false);
+    }
+  }, [isActive]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }]
@@ -75,6 +180,7 @@ const PostItem = memo(({ item, toggleLike }) => {
   };
 
   const lastTap = useSharedValue(0);
+
   const onDoubleTap = () => {
     const now = Date.now();
     if (now - lastTap.value < 300) {
@@ -84,6 +190,13 @@ const PostItem = memo(({ item, toggleLike }) => {
     }
     lastTap.value = now;
   };
+
+  const handleVideoTap = () => {
+    console.log(`[PostItem] handleVideoTap pressed! Toggling from ${isPaused} to ${!isPaused} for item: ${item.id}`);
+    setIsPaused(prev => !prev);
+  };
+
+  const dynamicHeight = Math.min(width / aspectRatio, width * 1.5); 
 
   return (
     <View style={styles.postContainer}>
@@ -96,29 +209,56 @@ const PostItem = memo(({ item, toggleLike }) => {
           </View>
         </View>
         <View style={styles.topleftContaner}>
-          {/* <TouchableOpacity>
-            <Text>Follow</Text>
-          </TouchableOpacity> */}
-          
-              <TouchableOpacity>
-          <Entypo name="dots-three-vertical" size={20} color={colors.description} />
-        </TouchableOpacity>
+          <TouchableOpacity>
+            <Entypo name="dots-three-vertical" size={20} color={colors.description} />
+          </TouchableOpacity>
         </View>
-        
-    
       </View>
 
-      <TouchableOpacity onPress={onDoubleTap} >
-        <Image
-          source={item.image}
-          style={{ width: width, height: width / aspectRatio }}
-          contentFit="cover"
-          onLoad={(e) => {
-            const { width: w, height: h } = e.source;
-            setAspectRatio(w / h);
-          }}
-        />
-      </TouchableOpacity>
+      <View style={{ width: width, height: dynamicHeight }}>
+        {item.mediaType === 'video' ? (
+           <>
+             <FeedVideo 
+               videoUri={item.videoUri} 
+               isActive={isActive} 
+               isPaused={isPaused} 
+               isMuted={isMuted}
+               videoStyle={[StyleSheet.absoluteFill, { width: width, height: dynamicHeight }]}
+             />
+             <TouchableWithoutFeedback onPress={handleVideoTap}>
+               <View style={StyleSheet.absoluteFill}>
+                 {isPaused && (
+                   <View style={styles.pauseOverlay}>
+                     <Ionicons name="play" size={60} color="rgba(255,255,255,0.75)" />
+                   </View>
+                 )}
+               </View>
+             </TouchableWithoutFeedback>
+           </>
+        ) : (
+          <TouchableWithoutFeedback onPress={onDoubleTap}>
+            <Image
+              source={item.image}
+              style={{ width: width, height: dynamicHeight }}
+              contentFit="cover"
+              onLoad={(e) => {
+                const { width: w, height: h } = e.source;
+                setAspectRatio(w / h);
+              }}
+            />
+          </TouchableWithoutFeedback>
+        )}
+
+        {item.mediaType === 'video' && (
+          <TouchableOpacity style={styles.muteBtn} onPress={onMuteToggle} activeOpacity={0.8}>
+            <Ionicons
+              name={isMuted ? 'volume-mute' : 'volume-high'}
+              size={20}
+              color={colors.white}
+            />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <View style={styles.actionSection}>
         <View style={styles.mainActions}>
@@ -136,10 +276,6 @@ const PostItem = memo(({ item, toggleLike }) => {
             </Animated.View>
             <Text style={[styles.actionText, item.isLiked && { color: colors.primary }]}>{item.likes}</Text>
           </TouchableOpacity>
-          {/* <TouchableOpacity style={styles.actionButton}>
-            <Ionicons name="chatbubble-outline" size={24} color={colors.description} />
-            <Text style={styles.actionText}>{item.comments}</Text>
-          </TouchableOpacity> */}
           <TouchableOpacity style={styles.actionButton}>
             <Feather name="send" size={24} color={colors.description} />
              <Text style={styles.actionText}>{item.shares}</Text>
@@ -158,7 +294,57 @@ const PostItem = memo(({ item, toggleLike }) => {
 });
 
 export default function SocialMediaFeed() {
+  const { newReelUri, newCaption, newMediaType } = useLocalSearchParams();
   const [posts, setPosts] = useState(DUMMY_POSTS);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isMuted, setIsMuted] = useState(false);
+  const [isFocused, setIsFocused] = useState(true);
+  const [pendingUpload, setPendingUpload] = useState(null);
+  const flatListRef = useRef(null);
+
+  React.useEffect(() => {
+    if (newReelUri && !posts.some((p) => p.videoUri === newReelUri)) {
+      setPendingUpload({
+        videoUri: newReelUri,
+        caption: newCaption || '',
+        mediaType: newMediaType || 'video'
+      });
+      
+      // Auto-scroll to top so the user always sees the new upload progress bar
+      setTimeout(() => {
+        flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      }, 100);
+    }
+  }, [newReelUri, newCaption, newMediaType]);
+
+  const handleUploadComplete = useCallback((uploadData) => {
+    const newPost = {
+      id: `local-${Date.now()}`,
+      user: {
+        name: 'Me',
+        avatar: require('../../../assets/icons/nanny-image.svg'),
+        role: 'Parent'
+      },
+      mediaType: uploadData.mediaType,
+      videoUri: uploadData.mediaType === 'video' ? uploadData.videoUri : undefined,
+      image: uploadData.mediaType === 'image' ? (typeof uploadData.videoUri === 'string' ? { uri: uploadData.videoUri } : uploadData.videoUri) : undefined,
+      likes: 0,
+      comments: 0,
+      shares: 0,
+      imageRatio: 0.5625, // Fallback width/height ratio
+      caption: uploadData.caption,
+      time: 'Just now'
+    };
+    setPosts(prev => [newPost, ...prev]);
+    setPendingUpload(null);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsFocused(true);
+      return () => setIsFocused(false);
+    }, [])
+  );
 
   const toggleLike = (postId) => {
     setPosts(prevPosts => prevPosts.map(post => {
@@ -173,13 +359,20 @@ export default function SocialMediaFeed() {
     }));
   };
 
+  const onViewableItemsChanged = useCallback(({ viewableItems }) => {
+    if (viewableItems.length > 0) {
+      setActiveIndex(viewableItems[0].index);
+    }
+  }, []);
+  
+  const viewabilityConfig = { itemVisiblePercentThreshold: 60 };
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>ParentHub</Text>
         <View style={styles.headerIcons}>
           <TouchableOpacity style={styles.headerIconButton}>
-            {/* <AntDesign name="plussquareo" size={24} color={colors.primary} /> */}
           </TouchableOpacity>
           <TouchableOpacity style={styles.headerIconButton}>
             <Ionicons name="notifications-outline" size={24} color={colors.primary} />
@@ -188,8 +381,20 @@ export default function SocialMediaFeed() {
       </View>
 
       <FlatList
+        ref={flatListRef}
         data={posts}
-        renderItem={({ item }) => <PostItem item={item} toggleLike={toggleLike} />}
+        ListHeaderComponent={pendingUpload ? (
+          <UploadProgressIndicator uploadData={pendingUpload} onComplete={handleUploadComplete} />
+        ) : null}
+        renderItem={({ item, index }) => (
+          <PostItem 
+            item={item} 
+            toggleLike={toggleLike} 
+            isActive={isFocused && activeIndex === index} 
+            isMuted={isMuted}
+            onMuteToggle={() => setIsMuted(m => !m)}
+          />
+        )}
         keyExtractor={item => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.feedList}
@@ -197,6 +402,8 @@ export default function SocialMediaFeed() {
         initialNumToRender={5}
         maxToRenderPerBatch={5}
         windowSize={10}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
       />
     </SafeAreaView>
   );
@@ -217,9 +424,7 @@ const styles = StyleSheet.create({
   },
   topleftContaner:{
     gap:20,
-        flexDirection: 'row',
-
-
+    flexDirection: 'row',
   },
   headerTitle: {
     fontFamily: fonts.chocoShake,
@@ -233,9 +438,44 @@ const styles = StyleSheet.create({
   headerIconButton: {
     marginLeft: 20,
   },
-  headerIcon: {
-    width: 24,
-    height: 24,
+  uploadContainer: {
+    padding: 15,
+  },
+  uploadBox: {
+    backgroundColor: '#1E1E1E',
+    borderRadius: 12,
+    padding: 15,
+  },
+  uploadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  uploadPreview: {
+    width: 40,
+    height: 55,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: '#000',
+    marginRight: 15,
+  },
+  uploadText: {
+    fontFamily: fonts.rubik,
+    fontSize: 14,
+    color: '#E0E0E0',
+    flex: 1,
+    fontWeight: '500',
+  },
+  progressBarBackground: {
+    height: 3,
+    backgroundColor: '#333',
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: colors.primary, 
+    borderRadius: 2,
   },
   feedList: {
     paddingBottom: 80,
@@ -274,15 +514,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.description,
   },
-  moreIcon: {
-    width: 20,
-    height: 20,
-  },
-  postImage: {
-    width: width,
-    height: width,
- aspectRatio: 1
-  },
   actionSection: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -299,10 +530,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  actionIcon: {
-    width: 24,
-    height: 24,
-  },
   actionText: {
     fontFamily: fonts.rubik,
     fontSize: 14,
@@ -313,13 +540,6 @@ const styles = StyleSheet.create({
   contentSection: {
     paddingHorizontal: 12,
   },
-  likesText: {
-    fontFamily: fonts.rubik,
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: colors.description,
-    marginBottom: 5,
-  },
   captionText: {
     fontFamily: fonts.rubik,
     fontSize: 14,
@@ -328,5 +548,19 @@ const styles = StyleSheet.create({
   },
   captionUser: {
     fontWeight: 'bold',
+  },
+  pauseOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
+  muteBtn: {
+    position: 'absolute',
+    bottom: 15,
+    right: 15,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderRadius: 20,
+    padding: 8,
   },
 });

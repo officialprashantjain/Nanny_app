@@ -40,8 +40,14 @@ export default function UploadReelDetailsScreen() {
     useCallback(() => {
       return () => {
         if (player && mediaType === 'video') {
-          player.pause();
+          try {
+            player.pause();
+          } catch (e) {
+            // Component unmounting natively releases the player occasionally first, skip error.
+          }
         }
+        setCaption('');
+        setIsSharing(false);
       };
     }, [player, mediaType])
   );
@@ -92,7 +98,11 @@ export default function UploadReelDetailsScreen() {
     setIsSharing(true);
     // Pause video immediately so it doesn't bleed into the Reels screen
     if (player && mediaType === 'video') {
-      player.pause();
+      try {
+        player.pause();
+      } catch (e) {
+        // Ignore native release conflict
+      }
     }
     try {
       // Save reel to local system
@@ -103,7 +113,7 @@ export default function UploadReelDetailsScreen() {
           text: 'OK',
           onPress: () => {
             router.push({
-              pathname: '/(main)/socialMedia/reels',
+              pathname: '/(main)/socialMedia',
               params: { newReelUri: filePath, newCaption: caption, newMediaType: mediaType }
             });
           }
