@@ -26,16 +26,9 @@ export default function CreateScreen() {
 
   const handleOptionPress = async (type) => {
     if (type === 'reel') {
-      // const result = await ImagePicker.launchImageLibraryAsync({
-      //   mediaTypes: ImagePicker.MediaTypeOptions.Videos,
-      //   allowsEditing: true,
-      //   quality: 1,
-      // });
-
-      // if (!result.canceled) {
-       
-      // }
       router.push('/(main)/socialMedia/uploadReelEdit');
+    } else if (type === 'post') {
+      router.push('/(main)/socialMedia/uploadPostEdit');
     }
   };
 

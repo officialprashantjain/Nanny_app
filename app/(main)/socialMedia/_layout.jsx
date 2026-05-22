@@ -13,6 +13,8 @@ export default function SocialMediaLayout() {
       <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
       <Tabs.Screen name="uploadReelDetails" options={{ href: null, tabBarStyle: { display: 'none' } }} />
       <Tabs.Screen name="uploadReelEdit" options={{ href: null, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="uploadPostEdit" options={{ href: null, tabBarStyle: { display: 'none' } }} />
+      <Tabs.Screen name="uploadPostDetails" options={{ href: null, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

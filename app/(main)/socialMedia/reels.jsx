@@ -8,8 +8,10 @@ import {
   TouchableWithoutFeedback,
   Dimensions,
   StatusBar,
+  Share
 } from 'react-native';
 import { CustomImage as Image } from '../../../components/CustomImage';
+import { ReportModal } from '../../../components/ReportModal';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -135,7 +137,7 @@ const ReelVideo = memo(({ videoUri, isActive, isPaused, isMuted }) => {
   );
 });
 
-const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike, toggleFollow, onMuteToggle }) => {
+const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike, toggleFollow, onMuteToggle, onShare, onReport }) => {
   const [expanded, setExpanded] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const scale = useSharedValue(1);
@@ -231,14 +233,14 @@ const ReelItem = memo(({ item, index, activeIndex, isActive, isMuted, toggleLike
         </View> */}
 
         <View style={styles.sidebarAction}>
-          <TouchableOpacity activeOpacity={0.8}>
+          <TouchableOpacity onPress={() => onShare(item)} activeOpacity={0.8}>
             <Feather name="send" size={26} color={colors.white} />
           </TouchableOpacity>
           <Text style={styles.sidebarCount}>{formatCount(item.shares)}</Text>
         </View>
 
         <View style={styles.sidebarAction}>
-          <TouchableOpacity activeOpacity={0.8}>
+          <TouchableOpacity onPress={() => onReport(item)} activeOpacity={0.8}>
             <Entypo name="dots-three-vertical" size={22} color={colors.white} />
           </TouchableOpacity>
         </View>
@@ -289,7 +291,22 @@ export default function ReelsScreen() {
   const [reels, setReels] = useState(DUMMY_REELS);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
   const insets = useSafeAreaInsets();
+
+  const handleNativeShare = async (item) => {
+    try {
+      const dummyPostUrl = "https://heyshishu.com/app/reel/" + (item?.id || "share");
+      const message = `Check out this amazing reel on HeyShishu! ${dummyPostUrl}`;
+      await Share.share({
+        message: message,
+        url: dummyPostUrl,
+        title: 'HeyShishu Reel',
+      });
+    } catch (error) {
+      console.log(error.message);
+    }
+  };
 
   React.useEffect(() => {
     if (newReelUri && !reels.some((r) => r.videoUri === newReelUri)) {
@@ -368,6 +385,8 @@ export default function ReelsScreen() {
             toggleLike={toggleLike}
             toggleFollow={toggleFollow}
             onMuteToggle={() => setIsMuted((m) => !m)}
+            onShare={() => handleNativeShare(item)}
+            onReport={() => setReportModalVisible(true)}
           />
         )}
         pagingEnabled
@@ -389,6 +408,7 @@ export default function ReelsScreen() {
         removeClippedSubviews
         contentContainerStyle={{ paddingBottom: insets.bottom + 70 }}
       />
+      <ReportModal visible={reportModalVisible} onClose={() => setReportModalVisible(false)} />
     </View>
   );
 }

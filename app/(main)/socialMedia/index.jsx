@@ -1,13 +1,15 @@
 import React, { useState, memo, useCallback, useRef } from 'react';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Dimensions, TouchableWithoutFeedback } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Dimensions, TouchableWithoutFeedback, Share } from 'react-native';
 import { CustomImage as Image } from '../../../components/CustomImage';
+import { ReportModal } from '../../../components/ReportModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../../../constants/color';
 import { fonts } from '../../../constants/font';
 import { AntDesign, Ionicons, Feather, Entypo, FontAwesome } from '@expo/vector-icons';
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence, withTiming } from 'react-native-reanimated';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { PROFILE_DUMMY_POSTS } from './dummyData';
 
 const { width } = Dimensions.get('window');
 
@@ -20,7 +22,10 @@ const DUMMY_POSTS = [
       role: 'Pediatrician'
     },
     mediaType: 'image',
-    image: require('../../../assets/icons/post3.png'),
+    mediaUris: [
+      require('../../../assets/icons/post3.png'),
+      require('../../../assets/icons/post3.png') // simulating 2 images
+    ],
     likes: 124,
     comments: 18,
     shares: 5,
@@ -52,7 +57,7 @@ const DUMMY_POSTS = [
       role: 'Pediatrician'
     },
     mediaType: 'image',
-    image: require('../../../assets/icons/post3.png'),
+    mediaUris: [require('../../../assets/icons/post3.png')],
     likes: 124,
     comments: 18,
     shares: 5,
@@ -111,10 +116,18 @@ const UploadProgressIndicator = memo(({ uploadData, onComplete }) => {
             {uploadData.mediaType === 'video' ? (
               <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false} />
             ) : (
-              <Image source={typeof uploadData.videoUri === 'string' ? { uri: uploadData.videoUri } : uploadData.videoUri} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <Image 
+                source={
+                  typeof uploadData.videoUri === 'string' 
+                  ? (uploadData.videoUri.startsWith('[') ? { uri: JSON.parse(uploadData.videoUri)[0] } : { uri: uploadData.videoUri }) 
+                  : uploadData.videoUri
+                } 
+                style={StyleSheet.absoluteFill} 
+                contentFit="cover" 
+              />
             )}
           </View>
-          <Text style={styles.uploadText}>Keep ParentHub open to finish posting...</Text>
+          <Text style={styles.uploadText}>Keep open to finish posting...</Text>
         </View>
         <View style={styles.progressBarBackground}>
           <Animated.View style={[styles.progressBarFill, progressStyle]} />
@@ -156,7 +169,77 @@ const FeedVideo = memo(({ videoUri, isActive, isPaused, isMuted, videoStyle }) =
   );
 });
 
-const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle }) => {
+const ImageCarousel = memo(({ mediaUris, dynamicHeight, onDoubleTap, setAspectRatio }) => {
+  const [activeSlide, setActiveSlide] = useState(0);
+
+  const onViewableItemsChanged = useCallback(({ viewableItems }) => {
+    if (viewableItems.length > 0) {
+      setActiveSlide(viewableItems[0].index);
+    }
+  }, []);
+
+  const viewabilityConfig = useRef({ itemVisiblePercentThreshold: 50 }).current;
+
+  return (
+    <View style={{ width: width, height: dynamicHeight }}>
+      <FlatList
+        data={mediaUris}
+        keyExtractor={(item, idx) => `carousel-${idx}`}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        pagingEnabled
+        bounces={false}
+        snapToInterval={width}
+        snapToAlignment="center"
+        decelerationRate="fast"
+        disableIntervalMomentum={true}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        renderItem={({ item, index }) => (
+          <TouchableWithoutFeedback onPress={onDoubleTap}>
+            <Image
+              source={typeof item === 'string' ? { uri: item } : item}
+              style={{ width: width, height: dynamicHeight }}
+              contentFit="cover"
+              onLoad={(e) => {
+             
+                // This prevents violent screen shaking when multiple images load at once.
+                if (index === 0 && setAspectRatio) {
+                  const { width: w, height: h } = e.source;
+                  setAspectRatio(w / h);
+                }
+              }}
+            />
+          </TouchableWithoutFeedback>
+        )}
+      />
+
+      {/* Number Tag overlay (like 1/4) */}
+      {mediaUris.length > 1 && (
+        <View style={styles.carouselNumberTag}>
+          <Text style={styles.carouselNumberText}>{activeSlide + 1}/{mediaUris.length}</Text>
+        </View>
+      )}
+
+      {/* Pagination Dots */}
+      {mediaUris.length > 1 && (
+        <View style={styles.carouselDotsContainer}>
+          {mediaUris.map((_, i) => (
+            <View 
+              key={i} 
+              style={[
+                styles.carouselDot, 
+                i === activeSlide && styles.carouselDotActive
+              ]} 
+            />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+});
+
+const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle, onShare, onReport }) => {
   const scale = useSharedValue(1);
   const [aspectRatio, setAspectRatio] = useState(item.imageRatio || 1);
   const [isPaused, setIsPaused] = useState(false);
@@ -209,7 +292,7 @@ const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle }) =>
           </View>
         </View>
         <View style={styles.topleftContaner}>
-          <TouchableOpacity>
+          <TouchableOpacity onPress={() => onReport(item)}>
             <Entypo name="dots-three-vertical" size={20} color={colors.description} />
           </TouchableOpacity>
         </View>
@@ -236,17 +319,12 @@ const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle }) =>
              </TouchableWithoutFeedback>
            </>
         ) : (
-          <TouchableWithoutFeedback onPress={onDoubleTap}>
-            <Image
-              source={item.image}
-              style={{ width: width, height: dynamicHeight }}
-              contentFit="cover"
-              onLoad={(e) => {
-                const { width: w, height: h } = e.source;
-                setAspectRatio(w / h);
-              }}
-            />
-          </TouchableWithoutFeedback>
+          <ImageCarousel 
+            mediaUris={item.mediaUris || []} 
+            dynamicHeight={dynamicHeight}
+            onDoubleTap={onDoubleTap}
+            setAspectRatio={setAspectRatio}
+          />
         )}
 
         {item.mediaType === 'video' && (
@@ -276,7 +354,7 @@ const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle }) =>
             </Animated.View>
             <Text style={[styles.actionText, item.isLiked && { color: colors.primary }]}>{item.likes}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity style={styles.actionButton} onPress={() => onShare(item)}>
             <Feather name="send" size={24} color={colors.description} />
              <Text style={styles.actionText}>{item.shares}</Text>
           </TouchableOpacity> 
@@ -294,13 +372,55 @@ const PostItem = memo(({ item, toggleLike, isActive, isMuted, onMuteToggle }) =>
 });
 
 export default function SocialMediaFeed() {
-  const { newReelUri, newCaption, newMediaType } = useLocalSearchParams();
-  const [posts, setPosts] = useState(DUMMY_POSTS);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const { newReelUri, newCaption, newMediaType, fromProfile, initialIndex } = useLocalSearchParams();
+  const router = useRouter();
+  
+  const initialPosts = fromProfile === "true" ? PROFILE_DUMMY_POSTS : DUMMY_POSTS;
+  const [posts, setPosts] = useState(initialPosts);
+  const [activeIndex, setActiveIndex] = useState(
+    fromProfile === "true" && initialIndex ? parseInt(initialIndex, 10) || 0 : 0
+  );
   const [isMuted, setIsMuted] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
   const [pendingUpload, setPendingUpload] = useState(null);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
   const flatListRef = useRef(null);
+
+  const handleNativeShare = async (item) => {
+    try {
+      const dummyPostUrl = "https://heyshishu.com/app/post/" + (item?.id || "share");
+      const message = `Check out this amazing post on HeyShishu! ${dummyPostUrl}`;
+      await Share.share({
+        message: message,
+        url: dummyPostUrl,
+        title: 'HeyShishu Post',
+      });
+    } catch (error) {
+      console.log(error.message);
+    }
+  };
+  const hasScrolled = useRef(false);
+
+  React.useEffect(() => {
+    if (fromProfile === "true") {
+       setPosts(PROFILE_DUMMY_POSTS);
+    } else {
+       setPosts(DUMMY_POSTS);
+       hasScrolled.current = false;
+    }
+  }, [fromProfile]);
+
+  React.useEffect(() => {
+    if (fromProfile === "true" && initialIndex && !hasScrolled.current && flatListRef.current) {
+      const idx = parseInt(initialIndex, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < posts.length) {
+         setTimeout(() => {
+            flatListRef.current?.scrollToIndex({ index: idx, animated: false });
+            hasScrolled.current = true;
+         }, 100);
+      }
+    }
+  }, [fromProfile, initialIndex, posts.length]);
 
   React.useEffect(() => {
     if (newReelUri && !posts.some((p) => p.videoUri === newReelUri)) {
@@ -318,6 +438,15 @@ export default function SocialMediaFeed() {
   }, [newReelUri, newCaption, newMediaType]);
 
   const handleUploadComplete = useCallback((uploadData) => {
+    let parsedUris = [];
+    if (uploadData.mediaType === 'image') {
+       if (typeof uploadData.videoUri === 'string' && uploadData.videoUri.startsWith('[')) {
+          parsedUris = JSON.parse(uploadData.videoUri); // new post array logic
+       } else {
+          parsedUris = [uploadData.videoUri]; // fallback single URL/asset
+       }
+    }
+
     const newPost = {
       id: `local-${Date.now()}`,
       user: {
@@ -327,7 +456,7 @@ export default function SocialMediaFeed() {
       },
       mediaType: uploadData.mediaType,
       videoUri: uploadData.mediaType === 'video' ? uploadData.videoUri : undefined,
-      image: uploadData.mediaType === 'image' ? (typeof uploadData.videoUri === 'string' ? { uri: uploadData.videoUri } : uploadData.videoUri) : undefined,
+      mediaUris: uploadData.mediaType === 'image' ? parsedUris : undefined,
       likes: 0,
       comments: 0,
       shares: 0,
@@ -370,7 +499,22 @@ export default function SocialMediaFeed() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>ParentHub</Text>
+        {fromProfile === "true" ? (
+           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+             <TouchableOpacity 
+               onPress={() => {
+                 router.setParams({ fromProfile: '', initialIndex: '' });
+                 router.navigate('/socialMedia/profile');
+               }} 
+               style={{ marginRight: 15 }}
+             >
+                <Ionicons name="arrow-back" size={28} color={colors.primary} />
+             </TouchableOpacity>
+             <Text style={[styles.headerTitle, { fontFamily: fonts.rubik, fontSize: 20, fontWeight: 'bold' }]}>Posts</Text>
+           </View>
+        ) : (
+           <Text style={styles.headerTitle}>ParentHub</Text>
+        )}
         <View style={styles.headerIcons}>
           <TouchableOpacity style={styles.headerIconButton}>
           </TouchableOpacity>
@@ -393,6 +537,8 @@ export default function SocialMediaFeed() {
             isActive={isFocused && activeIndex === index} 
             isMuted={isMuted}
             onMuteToggle={() => setIsMuted(m => !m)}
+            onShare={() => handleNativeShare(item)}
+            onReport={(post) => setReportModalVisible(true)}
           />
         )}
         keyExtractor={item => item.id}
@@ -404,7 +550,14 @@ export default function SocialMediaFeed() {
         windowSize={10}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={viewabilityConfig}
+        onScrollToIndexFailed={(info) => {
+          const wait = new Promise(resolve => setTimeout(resolve, 500));
+          wait.then(() => {
+            flatListRef.current?.scrollToIndex({ index: info.index, animated: true });
+          });
+        }}
       />
+      <ReportModal visible={reportModalVisible} onClose={() => setReportModalVisible(false)} />
     </SafeAreaView>
   );
 }
@@ -442,7 +595,7 @@ const styles = StyleSheet.create({
     padding: 15,
   },
   uploadBox: {
-    backgroundColor: '#1E1E1E',
+    backgroundColor: colors.description,
     borderRadius: 12,
     padding: 15,
   },
@@ -563,4 +716,41 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 8,
   },
+  carouselNumberTag: {
+    position: 'absolute',
+    top: 15,
+    right: 15,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 15,
+  },
+  carouselNumberText: {
+    color: colors.white,
+    fontFamily: fonts.rubik,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  carouselDotsContainer: {
+    position: 'absolute',
+    bottom: -20,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 5,
+  },
+  carouselDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.gray,
+  },
+  carouselDotActive: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: colors.primary,
+  }
 });

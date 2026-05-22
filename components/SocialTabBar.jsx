@@ -53,22 +53,27 @@ export function SocialTabBar({ state, descriptors, navigation }) {
           if (route.name === 'index') {
             icon = isFocused
               ? require('../assets/icons/feed.svg')
-              : require('../assets/icons/feed.svg');
+              : require('../assets/icons/feed2.svg');
           } else if (route.name === 'reels') {
             icon = isFocused
-              ? require('../assets/icons/reels.png')
-              : require('../assets/icons/reels.png');
+              ? require('../assets/icons/reel1.svg')
+              : require('../assets/icons/reel.svg');
           } else if (route.name === 'create') {
+            const createIcon = isFocused
+              ? require('../assets/icons/add3.svg')
+              : require('../assets/icons/add.svg');
+
             return (
               <TouchableOpacity
                 key={route.key}
                 onPress={onPress}
-                style={styles.createButton}
+                style={styles.createButtonWrapper}
+                activeOpacity={0.8}
               >
-                <View style={styles.createInner}>
+                <View style={[styles.floatingButtonInner, { backgroundColor: isFocused ? colors.secondary : colors.white }]}>
                   <Image
-                    source={require('../assets/icons/add.png')}
-                    style={styles.createIcon}
+                    source={createIcon}
+                    style={[styles.floatingIcon, !isFocused && { opacity: 0.4 }]}
                     contentFit="contain"
                   />
                 </View>
@@ -76,8 +81,8 @@ export function SocialTabBar({ state, descriptors, navigation }) {
             );
           } else if (route.name === 'profile') {
             icon = isFocused
-              ? require('../assets/icons/user.svg')
-              : require('../assets/icons/user.svg');
+              ? require('../assets/icons/userPro.svg')
+              : require('../assets/icons/userProDefault.svg');
           }
 
           if (!icon) return null;
@@ -116,8 +121,7 @@ const styles = StyleSheet.create({
     height: 70,
     borderRadius: 35,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
+    justifyContent: 'space-evenly',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
@@ -125,7 +129,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   tabItem: {
-    flex: 1,
+    width: 50,
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
@@ -138,22 +142,32 @@ const styles = StyleSheet.create({
   iconFocused: {
     opacity: 1,
   },
-  createButton: {
-    flex: 1,
+  createButtonWrapper: {
+    width: 60,
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  createInner: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    // backgroundColor: colors.secondary,
-    alignItems: 'center',
+  floatingButtonInner: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.secondary, 
     justifyContent: 'center',
+    alignItems: 'center',
+    top: -15, // Pushes the center button out into a floating layout
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+    borderWidth: 4,
+    borderColor: colors.white, // Gives it a clean cutout boundary against the background
+    
+    
   },
-  createIcon: {
+  floatingIcon: {
     width: 24,
     height: 24,
-  },
+  }
 });

@@ -90,10 +90,10 @@ export default function UploadReelDetailsScreen() {
 
   // Handle share button click
   const handleShare = async () => {
-    if (!caption.trim()) {
-      Alert.alert('Error', 'Please add a caption');
-      return;
-    }
+    // if (!caption.trim()) {
+    //   Alert.alert('Error', 'Please add a caption');
+    //   return;
+    // }
 
     setIsSharing(true);
     // Pause video immediately so it doesn't bleed into the Reels screen
@@ -108,17 +108,30 @@ export default function UploadReelDetailsScreen() {
       // Save reel to local system
       const filePath = await saveReelToLocal();
       
-      Alert.alert('Success', 'Reel shared successfully!', [
-        {
-          text: 'OK',
-          onPress: () => {
-            router.push({
-              pathname: '/(main)/socialMedia',
-              params: { newReelUri: filePath, newCaption: caption, newMediaType: mediaType }
-            });
-          }
-        }
-      ]);
+Alert.alert(
+  'Confirm Share',
+  'Are you sure you want to share this reel?',
+  [
+    {
+      text: 'Cancel',
+      style: 'cancel',
+    },
+    {
+      text: 'Confirm',
+      onPress: () => {
+        router.push({
+          pathname: '/(main)/socialMedia',
+          params: {
+            newReelUri: filePath,
+            newCaption: caption,
+            newMediaType: mediaType,
+          },
+        });
+      },
+    },
+  ],
+  { cancelable: true }
+);
     } catch (error) {
       Alert.alert('Error', 'Failed to share reel');
     } finally {
@@ -244,7 +257,7 @@ export default function UploadReelDetailsScreen() {
 
         {/* Bottom buttons - Save as Draft and Share */}
         <View style={[styles.bottomNav, { paddingBottom: Math.max(insets.bottom, 15) }]}>
-          <TouchableOpacity 
+          {/* <TouchableOpacity 
             style={styles.draftButton}
             onPress={handleSaveDraft}
             disabled={isSharing}
@@ -254,7 +267,7 @@ export default function UploadReelDetailsScreen() {
             ) : (
               <Text style={styles.draftButtonText}>Save as Draft</Text>
             )}
-          </TouchableOpacity>
+          </TouchableOpacity> */}
           
           <TouchableOpacity 
             style={styles.shareButton}
