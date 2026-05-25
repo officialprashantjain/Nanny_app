@@ -1,60 +1,66 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  TextInput, 
-  KeyboardAvoidingView, 
-  Platform, 
+import React, { useState, useRef, useCallback } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Alert,
   ActivityIndicator,
-  Image
-} from 'react-native';
-import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import * as FileSystem from 'expo-file-system/legacy';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../constants/color';
-import { fonts } from '../../../constants/font';
+  Image,
+} from "react-native";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { useVideoPlayer, VideoView } from "expo-video";
+import * as FileSystem from "expo-file-system/legacy";
+import { Ionicons } from "@expo/vector-icons";
+import { colors } from "../../../constants/color";
+import { fonts } from "../../../constants/font";
 
 export default function UploadReelDetailsScreen() {
   const { mediaUri, mediaType } = useLocalSearchParams();
   const router = useRouter();
-  const [caption, setCaption] = useState('');
+  const [caption, setCaption] = useState("");
   const [isSharing, setIsSharing] = useState(false);
   const captionInputRef = useRef(null);
   const insets = useSafeAreaInsets();
-  
-  const player = useVideoPlayer(mediaType === 'video' ? mediaUri : null, (player) => {
-    if (mediaType === 'video') {
-      player.loop = true;
-      player.play();
-    }
-  });
+
+  const player = useVideoPlayer(
+    mediaType === "video" ? mediaUri : null,
+    (player) => {
+      if (mediaType === "video") {
+        player.loop = true;
+        player.play();
+      }
+    },
+  );
 
   // Pause video when screen loses focus (e.g. navigating to Reels)
   useFocusEffect(
     useCallback(() => {
       return () => {
-        if (player && mediaType === 'video') {
+        if (player && mediaType === "video") {
           try {
             player.pause();
           } catch (e) {
             // Component unmounting natively releases the player occasionally first, skip error.
           }
         }
-        setCaption('');
+        setCaption("");
         setIsSharing(false);
       };
-    }, [player, mediaType])
+    }, [player, mediaType]),
   );
 
   // Handle hashtag button click - insert # and open keyboard
   const handleHashtagButton = () => {
-    setCaption(prev => prev + '#');
+    setCaption((prev) => prev + "#");
     captionInputRef.current?.focus();
   };
 
@@ -64,26 +70,26 @@ export default function UploadReelDetailsScreen() {
       // Create directory structure if it doesn't exist
       const directory = `${FileSystem.documentDirectory}public/social_media/post/reel`;
       const dirInfo = await FileSystem.getInfoAsync(directory);
-      
+
       if (!dirInfo.exists) {
         await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
       }
 
       // Generate timestamp-based filename
       const timestamp = Date.now();
-      const fileExtension = mediaType === 'video' ? 'mp4' : 'jpg';
+      const fileExtension = mediaType === "video" ? "mp4" : "jpg";
       const filename = `reel_${timestamp}.${fileExtension}`;
       const filePath = `${directory}/${filename}`;
 
       // Copy file to local directory
       await FileSystem.copyAsync({
         from: mediaUri,
-        to: filePath
+        to: filePath,
       });
 
       return filePath;
     } catch (error) {
-      console.error('Error saving reel:', error);
+      console.error("Error saving reel:", error);
       throw error;
     }
   };
@@ -97,7 +103,7 @@ export default function UploadReelDetailsScreen() {
 
     setIsSharing(true);
     // Pause video immediately so it doesn't bleed into the Reels screen
-    if (player && mediaType === 'video') {
+    if (player && mediaType === "video") {
       try {
         player.pause();
       } catch (e) {
@@ -107,33 +113,33 @@ export default function UploadReelDetailsScreen() {
     try {
       // Save reel to local system
       const filePath = await saveReelToLocal();
-      
-Alert.alert(
-  'Confirm Share',
-  'Are you sure you want to share this reel?',
-  [
-    {
-      text: 'Cancel',
-      style: 'cancel',
-    },
-    {
-      text: 'Confirm',
-      onPress: () => {
-        router.push({
-          pathname: '/(main)/socialMedia',
-          params: {
-            newReelUri: filePath,
-            newCaption: caption,
-            newMediaType: mediaType,
+
+      Alert.alert(
+        "Confirm Share",
+        "Are you sure you want to share this reel?",
+        [
+          {
+            text: "Cancel",
+            style: "cancel",
           },
-        });
-      },
-    },
-  ],
-  { cancelable: true }
-);
+          {
+            text: "Confirm",
+            onPress: () => {
+              router.push({
+                pathname: "/(main)/socialMedia",
+                params: {
+                  newReelUri: filePath,
+                  newCaption: caption,
+                  newMediaType: mediaType,
+                },
+              });
+            },
+          },
+        ],
+        { cancelable: true },
+      );
     } catch (error) {
-      Alert.alert('Error', 'Failed to share reel');
+      Alert.alert("Error", "Failed to share reel");
     } finally {
       setIsSharing(false);
     }
@@ -146,52 +152,61 @@ Alert.alert(
       // Save reel to local system with draft prefix
       const directory = `${FileSystem.documentDirectory}public/social_media/post/reel/drafts`;
       const dirInfo = await FileSystem.getInfoAsync(directory);
-      
+
       if (!dirInfo.exists) {
         await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
       }
 
       const timestamp = Date.now();
-      const fileExtension = mediaType === 'video' ? 'mp4' : 'jpg';
+      const fileExtension = mediaType === "video" ? "mp4" : "jpg";
       const filename = `draft_${timestamp}.${fileExtension}`;
       const filePath = `${directory}/${filename}`;
 
       await FileSystem.copyAsync({
         from: mediaUri,
-        to: filePath
+        to: filePath,
       });
 
-      Alert.alert('Success', 'Reel saved as draft!');
+      Alert.alert("Success", "Reel saved as draft!");
     } catch (error) {
-      Alert.alert('Error', 'Failed to save draft');
+      Alert.alert("Error", "Failed to save draft");
     } finally {
       setIsSharing(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
         {/* Header with back button */}
         <View style={styles.header}>
-          <TouchableOpacity 
-          onPress={() => router.navigate('/(main)/socialMedia/uploadReelEdit')} 
-          style={styles.headerButton}
-        >
-            <Ionicons name="chevron-back" size={28} color={colors.description} />
+          <TouchableOpacity
+            onPress={() =>
+              router.navigate("/(main)/socialMedia/uploadReelEdit")
+            }
+            style={styles.headerButton}
+          >
+            <Ionicons
+              name="chevron-back"
+              size={28}
+              color={colors.description}
+            />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Back</Text>
           <View style={styles.headerSpacer} />
         </View>
 
-        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Reel review section */}
           <View style={styles.previewSection}>
             <View style={styles.mediaContainer}>
-              {mediaType === 'video' ? (
+              {mediaType === "video" ? (
                 <VideoView
                   player={player}
                   style={styles.mediaPreview}
@@ -217,9 +232,9 @@ Alert.alert(
               onChangeText={setCaption}
               textAlignVertical="top"
             />
-            
+
             {/* Hashtag button */}
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.hashtagButton}
               onPress={handleHashtagButton}
             >
@@ -256,7 +271,12 @@ Alert.alert(
         </ScrollView>
 
         {/* Bottom buttons - Save as Draft and Share */}
-        <View style={[styles.bottomNav, { paddingBottom: Math.max(insets.bottom, 15) }]}>
+        <View
+          style={[
+            styles.bottomNav,
+            { paddingBottom: Math.max(insets.bottom, 15) },
+          ]}
+        >
           {/* <TouchableOpacity 
             style={styles.draftButton}
             onPress={handleSaveDraft}
@@ -268,8 +288,8 @@ Alert.alert(
               <Text style={styles.draftButtonText}>Save as Draft</Text>
             )}
           </TouchableOpacity> */}
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.shareButton}
             onPress={handleShare}
             disabled={isSharing}
@@ -292,8 +312,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 15,
     paddingVertical: 10,
     borderBottomWidth: 0.5,
@@ -305,7 +325,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontFamily: fonts.rubik,
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.description,
   },
   headerSpacer: {
@@ -315,7 +335,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   previewSection: {
-    alignItems: 'center',
+    alignItems: "center",
     padding: 20,
     backgroundColor: colors.background,
   },
@@ -323,22 +343,22 @@ const styles = StyleSheet.create({
     width: 120,
     aspectRatio: 9 / 16,
     borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: '#000',
+    overflow: "hidden",
+    backgroundColor: "#000",
   },
   mediaPreview: {
-    width: '100%',
-    height: '100%',
+    width: "100%",
+    height: "100%",
   },
   captionSection: {
     backgroundColor: colors.white,
     // marginTop: 10,
-    margin:13,
+    margin: 13,
     paddingHorizontal: 20,
     paddingVertical: 15,
-    borderRadius:10,
-    borderWidth:2,
-    borderColor:colors.lightGray,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.lightGray,
   },
   captionInput: {
     fontFamily: fonts.rubik,
@@ -348,7 +368,7 @@ const styles = StyleSheet.create({
     maxHeight: 150,
   },
   hashtagButton: {
-    alignSelf: 'flex-start',
+    alignSelf: "flex-start",
     marginTop: 10,
     paddingHorizontal: 15,
     paddingVertical: 8,
@@ -359,27 +379,27 @@ const styles = StyleSheet.create({
     fontFamily: fonts.rubik,
     fontSize: 14,
     color: colors.description,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   optionsSection: {
     margin: 13,
-      borderRadius:10,
-    borderWidth:2,
-    borderColor:colors.lightGray,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.lightGray,
     backgroundColor: colors.white,
     paddingHorizontal: 20,
   },
   optionItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingVertical: 15,
     borderBottomWidth: 0.5,
     borderBottomColor: colors.lightGray,
   },
   optionLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
   },
   optionText: {
@@ -388,20 +408,19 @@ const styles = StyleSheet.create({
     color: colors.description,
   },
   bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 15,
     backgroundColor: colors.white,
     borderTopWidth: 0.5,
     borderTopColor: colors.lightGray,
-    
   },
   draftButton: {
     flex: 1,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: "center",
     marginRight: 10,
     borderWidth: 1,
     borderColor: colors.primary,
@@ -410,20 +429,20 @@ const styles = StyleSheet.create({
   draftButtonText: {
     fontFamily: fonts.rubik,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.primary,
   },
   shareButton: {
     flex: 1,
     paddingVertical: 14,
-    alignItems: 'center',
+    alignItems: "center",
     backgroundColor: colors.primary,
     borderRadius: 25,
   },
   shareButtonText: {
     fontFamily: fonts.rubik,
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     color: colors.white,
   },
 });

@@ -12,7 +12,8 @@ export const PROFILE_DUMMY_POSTS = [
     comments: 45,
     shares: 12,
     imageRatio: 1,
-    caption: "Starting the day with some much needed family time! What are your plans for today? #parenting #family",
+    caption:
+      "Starting the day with some much needed family time! What are your plans for today? #parenting #family",
     time: "1 hour ago",
   },
   {
@@ -28,7 +29,8 @@ export const PROFILE_DUMMY_POSTS = [
     comments: 112,
     shares: 45,
     imageRatio: 0.5625,
-    caption: "A quick reel on managing toddler tantrums. Let me know what you think!",
+    caption:
+      "A quick reel on managing toddler tantrums. Let me know what you think!",
     time: "4 hours ago",
   },
   {
@@ -44,7 +46,8 @@ export const PROFILE_DUMMY_POSTS = [
     comments: 89,
     shares: 23,
     imageRatio: 1,
-    caption: "Throwback to our trip last week. Still recovering from the travel fatigue! 😅",
+    caption:
+      "Throwback to our trip last week. Still recovering from the travel fatigue! 😅",
     time: "1 day ago",
   },
   {
@@ -60,7 +63,8 @@ export const PROFILE_DUMMY_POSTS = [
     comments: 204,
     shares: 88,
     imageRatio: 0.5625,
-    caption: "Sensory play ideas for the weekend! Grab some rice, beans, and food coloring.",
+    caption:
+      "Sensory play ideas for the weekend! Grab some rice, beans, and food coloring.",
     time: "2 days ago",
   },
 ];

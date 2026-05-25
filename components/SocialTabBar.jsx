@@ -1,11 +1,11 @@
-import React from 'react';
-import { View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
-import { useRouter } from 'expo-router';
-import { CustomImage as Image } from './CustomImage';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../constants/color';
+import React from "react";
+import { View, StyleSheet, TouchableOpacity, Dimensions } from "react-native";
+import { useRouter } from "expo-router";
+import { CustomImage as Image } from "./CustomImage";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { colors } from "../constants/color";
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 
 export function SocialTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
@@ -14,7 +14,7 @@ export function SocialTabBar({ state, descriptors, navigation }) {
 
   const router = useRouter();
 
-  if (focusedOptions.tabBarStyle?.display === 'none') {
+  if (focusedOptions.tabBarStyle?.display === "none") {
     return null;
   }
 
@@ -24,10 +24,10 @@ export function SocialTabBar({ state, descriptors, navigation }) {
         {/* Custom Home Icon to navigate out of Social Media */}
         <TouchableOpacity
           style={styles.tabItem}
-          onPress={() => router.push('/(main)/home')}
+          onPress={() => router.push("/(main)/home")}
         >
           <Image
-            source={require('../assets/icons/home-nav.svg')}
+            source={require("../assets/icons/home-nav.svg")}
             style={styles.icon}
             contentFit="contain"
           />
@@ -38,7 +38,7 @@ export function SocialTabBar({ state, descriptors, navigation }) {
 
           const onPress = () => {
             const event = navigation.emit({
-              type: 'tabPress',
+              type: "tabPress",
               target: route.key,
               canPreventDefault: true,
             });
@@ -50,18 +50,18 @@ export function SocialTabBar({ state, descriptors, navigation }) {
 
           let icon;
 
-          if (route.name === 'index') {
+          if (route.name === "index") {
             icon = isFocused
-              ? require('../assets/icons/feed.svg')
-              : require('../assets/icons/feed2.svg');
-          } else if (route.name === 'reels') {
+              ? require("../assets/icons/feed.svg")
+              : require("../assets/icons/feed2.svg");
+          } else if (route.name === "reels") {
             icon = isFocused
-              ? require('../assets/icons/reel1.svg')
-              : require('../assets/icons/reel.svg');
-          } else if (route.name === 'create') {
+              ? require("../assets/icons/reel1.svg")
+              : require("../assets/icons/reel.svg");
+          } else if (route.name === "create") {
             const createIcon = isFocused
-              ? require('../assets/icons/add3.svg')
-              : require('../assets/icons/add.svg');
+              ? require("../assets/icons/add.svg")
+              : require("../assets/icons/add.svg");
 
             return (
               <TouchableOpacity
@@ -70,19 +70,31 @@ export function SocialTabBar({ state, descriptors, navigation }) {
                 style={styles.createButtonWrapper}
                 activeOpacity={0.8}
               >
-                <View style={[styles.floatingButtonInner, { backgroundColor: isFocused ? colors.secondary : colors.white }]}>
+                <View
+                  style={[
+                    styles.floatingButtonInner,
+                    {
+                      backgroundColor: isFocused
+                        ? colors.secondary
+                        : colors.white,
+                    },
+                  ]}
+                >
                   <Image
                     source={createIcon}
-                    style={[styles.floatingIcon, !isFocused && { opacity: 0.4 }]}
+                    style={[
+                      styles.floatingIcon,
+                      !isFocused && { opacity: 0.4 },
+                    ]}
                     contentFit="contain"
                   />
                 </View>
               </TouchableOpacity>
             );
-          } else if (route.name === 'profile') {
+          } else if (route.name === "profile") {
             icon = isFocused
-              ? require('../assets/icons/userPro.svg')
-              : require('../assets/icons/userProDefault.svg');
+              ? require("../assets/icons/userPro.svg")
+              : require("../assets/icons/userProDefault.svg");
           }
 
           if (!icon) return null;
@@ -108,21 +120,21 @@ export function SocialTabBar({ state, descriptors, navigation }) {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
+    position: "absolute",
     width: width,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: 20,
   },
   tabBar: {
-    flexDirection: 'row',
+    flexDirection: "row",
     backgroundColor: colors.white,
-    width: '100%',
+    width: "100%",
     height: 70,
     borderRadius: 35,
-    alignItems: 'center',
-    justifyContent: 'space-evenly',
-    shadowColor: '#000',
+    alignItems: "center",
+    justifyContent: "space-evenly",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
     shadowRadius: 15,
@@ -130,9 +142,9 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     width: 50,
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
   },
   icon: {
     width: 28,
@@ -144,17 +156,17 @@ const styles = StyleSheet.create({
   },
   createButtonWrapper: {
     width: 60,
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
   },
   floatingButtonInner: {
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: colors.secondary, 
-    justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: colors.secondary,
+    justifyContent: "center",
+    alignItems: "center",
     top: -15, // Pushes the center button out into a floating layout
     shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 6 },
@@ -163,11 +175,9 @@ const styles = StyleSheet.create({
     elevation: 8,
     borderWidth: 4,
     borderColor: colors.white, // Gives it a clean cutout boundary against the background
-    
-    
   },
   floatingIcon: {
     width: 24,
     height: 24,
-  }
+  },
 });

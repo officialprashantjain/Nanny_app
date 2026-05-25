@@ -55,7 +55,6 @@ export default function SocialProfileScreen() {
     return PROFILE_DUMMY_POSTS;
   }, [activeTab]);
 
-
   const thumbSize = Math.floor(
     (width - responsivePadding * 2 - GAP * 2) / numColumns,
   );
@@ -75,7 +74,9 @@ export default function SocialProfileScreen() {
         activeOpacity={0.8}
         onPress={() => {
           // Find originally mapped index in PROFILE_DUMMY_POSTS so pagination ignores activeTab sub-filtering issues
-          const actualIndex = PROFILE_DUMMY_POSTS.findIndex(p => p.id === item.id);
+          const actualIndex = PROFILE_DUMMY_POSTS.findIndex(
+            (p) => p.id === item.id,
+          );
           router.push({
             pathname: "/socialMedia",
             params: {
@@ -168,7 +169,6 @@ export default function SocialProfileScreen() {
             >
               Posts
             </Text>
-
           </View>
           {activeTab === "grid" && <View style={styles.activeIndicator} />}
         </TouchableOpacity>
@@ -193,7 +193,6 @@ export default function SocialProfileScreen() {
             >
               Reels
             </Text>
-
           </View>
           {activeTab === "reels" && <View style={styles.activeIndicator} />}
         </TouchableOpacity>

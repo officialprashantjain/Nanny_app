@@ -1,23 +1,23 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { CustomImage as Image } from '../../../components/CustomImage';
-import { colors } from '../../../constants/color';
-import { fonts } from '../../../constants/font';
+import React from "react";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { CustomImage as Image } from "../../../components/CustomImage";
+import { colors } from "../../../constants/color";
+import { fonts } from "../../../constants/font";
 
-import * as ImagePicker from 'expo-image-picker';
-import { useRouter } from 'expo-router';
+import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 
 const OPTIONS = [
-  { 
-    label: 'Upload Reel', 
-    icon: require('../../../assets/icons/reels.png'),
-    type: 'reel'
+  {
+    label: "Upload Reel",
+    icon: require("../../../assets/icons/reels.png"),
+    type: "reel",
   },
-  { 
-    label: 'Create Post', 
-    icon: require('../../../assets/icons/post.svg'),
-    type: 'post'
+  {
+    label: "Create Post",
+    icon: require("../../../assets/icons/post.svg"),
+    type: "post",
   },
 ];
 
@@ -25,28 +25,36 @@ export default function CreateScreen() {
   const router = useRouter();
 
   const handleOptionPress = async (type) => {
-    if (type === 'reel') {
-      router.push('/(main)/socialMedia/uploadReelEdit');
-    } else if (type === 'post') {
-      router.push('/(main)/socialMedia/uploadPostEdit');
+    if (type === "reel") {
+      router.push("/(main)/socialMedia/uploadReelEdit");
+    } else if (type === "post") {
+      router.push("/(main)/socialMedia/uploadPostEdit");
     }
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <Text style={styles.title}>Create</Text>
       <View style={styles.list}>
         {OPTIONS.map((opt, i) => (
-          <TouchableOpacity 
-            key={i} 
+          <TouchableOpacity
+            key={i}
             style={styles.option}
             onPress={() => handleOptionPress(opt.type)}
           >
             <View style={styles.iconWrap}>
-              <Image source={opt.icon} style={styles.icon} contentFit="contain" />
+              <Image
+                source={opt.icon}
+                style={styles.icon}
+                contentFit="contain"
+              />
             </View>
             <Text style={styles.optionLabel}>{opt.label}</Text>
-            <Image source={require('../../../assets/icons/right arrow.svg')} style={styles.arrow} contentFit="contain" />
+            <Image
+              source={require("../../../assets/icons/right arrow.svg")}
+              style={styles.arrow}
+              contentFit="contain"
+            />
           </TouchableOpacity>
         ))}
       </View>
@@ -71,12 +79,12 @@ const styles = StyleSheet.create({
     gap: 15,
   },
   option: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.white,
     borderRadius: 16,
     padding: 18,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 10,
@@ -86,9 +94,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    // backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginRight: 15,
   },
   icon: {
@@ -99,7 +106,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: fonts.rubik,
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
     color: colors.description,
   },
   arrow: {
