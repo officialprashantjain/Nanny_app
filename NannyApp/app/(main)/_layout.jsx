@@ -18,6 +18,54 @@ export default function MainLayout() {
         name="(tabs)" 
         options={{ drawerLabel: 'Main' }} 
       />
+      <Drawer.Screen 
+        name="profile/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="support/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="personal-info/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="earnings/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="terms/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="privacy/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="login-security" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="delete-account/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="ratings/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="acept/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="messages" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
+      <Drawer.Screen 
+        name="booking-details/index" 
+        options={{ drawerItemStyle: { display: 'none' } }} 
+      />
     </Drawer>
   );
 }

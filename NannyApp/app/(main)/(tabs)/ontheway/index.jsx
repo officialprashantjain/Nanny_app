@@ -17,13 +17,18 @@ const { width } = Dimensions.get('window');
 
 // ── dummy active job injected by navigation params in real app ──────────────
 const ACTIVE_JOB = {
+  id: 'JOB-A12X',
   childName: 'Aarav Mehta',
   childAge: '2.5 Years Old',
-  childPhoto: 'https://xsgames.co/randomusers/assets/avatars/male/40.jpg',
+  childPhoto: 'https://plus.unsplash.com/premium_photo-1667480556784-a8f27e62104c?q=80&w=687&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
   parentName: 'Sneha Sharma',
+  parentPhoto: 'https://xsgames.co/randomusers/assets/avatars/male/12.jpg',
   address: 'Sector 45, Noida',
   eta: '12 min',
   distance: '1.8 km',
+  childNotes: 'Aarav loves story time and outdoor play. Peanut allergy.',
+  date: 'Today, 12 May 2025',
+  time: '10:00 AM – 2:00 PM',
   // Destination co-ordinates — Parent's actual location (provided by user/API)
   destination: { latitude: 22.75132520849745, longitude: 75.89465171991296 },
 };
@@ -38,15 +43,39 @@ export default function OnTheWayScreen() {
   const [locationError, setLocationError] = useState(null);
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otp, setOtp] = useState(['', '', '', '']);
+  const [routePoints, setRoutePoints] = useState([]);
+  const [travelStats, setTravelStats] = useState({ distance: '--', duration: '--' });
   const otpRefs = useRef([]);
 
-  // Polyline route points (live nanny -> static destination)
-  const routeCoords = nannyLocation
-    ? [
-        { latitude: nannyLocation.latitude, longitude: nannyLocation.longitude },
-        ACTIVE_JOB.destination,
-      ]
-    : [];
+  // Fetch route from OSRM (Open Source Routing Machine) - Free
+  const fetchOSRMRoute = async (start, end) => {
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${start.longitude},${start.latitude};${end.longitude},${end.latitude}?overview=full&geometries=geojson`;
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (data.code === 'Ok' && data.routes.length > 0) {
+        const route = data.routes[0];
+        // OSRM returns coordinates as [longitude, latitude]
+        const coords = route.geometry.coordinates.map(coord => ({
+          latitude: coord[1],
+          longitude: coord[0],
+        }));
+        
+        setRoutePoints(coords);
+        
+        // Convert distance to km and duration to minutes
+        const dist = (route.distance / 1000).toFixed(1);
+        const dur = Math.round(route.duration / 60);
+        setTravelStats({
+          distance: `${dist} km`,
+          duration: `${dur} min`
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching OSRM route:', error);
+    }
+  };
 
   // ── Permissions & Live Location ────────────────────────────────────────────
   useEffect(() => {
@@ -61,25 +90,31 @@ export default function OnTheWayScreen() {
       // Get initial position fast
       const initial = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const { latitude, longitude } = initial.coords;
-      setNannyLocation({ latitude, longitude });
+      const initialLoc = { latitude, longitude };
+      setNannyLocation(initialLoc);
+      fetchOSRMRoute(initialLoc, ACTIVE_JOB.destination);
 
       // Watch live position updates
       subscription = await Location.watchPositionAsync(
         {
           accuracy: Location.Accuracy.BestForNavigation,
-          timeInterval: 5000,   // every 5 seconds
-          distanceInterval: 10, // or every 10 metres moved
+          timeInterval: 10000,   // every 10 seconds for route refresh
+          distanceInterval: 20, // or every 20 metres moved
         },
         (loc) => {
           const { latitude: lat, longitude: lng } = loc.coords;
-          setNannyLocation({ latitude: lat, longitude: lng });
+          const newLoc = { latitude: lat, longitude: lng };
+          setNannyLocation(newLoc);
+          
+          // Only fetch new route if nanny is still far enough
+          fetchOSRMRoute(newLoc, ACTIVE_JOB.destination);
         }
       );
 
       // Fit map to show both markers
       if (mapRef.current) {
         mapRef.current.fitToCoordinates(
-          [{ latitude, longitude }, ACTIVE_JOB.destination],
+          [initialLoc, ACTIVE_JOB.destination],
           { edgePadding: { top: 140, right: 40, bottom: 300, left: 40 }, animated: true }
         );
       }
@@ -88,7 +123,7 @@ export default function OnTheWayScreen() {
     return () => { if (subscription) subscription.remove(); };
   }, []);
 
-  // ── OTP Handlers ──────────────────────────────────────────────────────────
+  // ── OTP Handlers
   const handleOtpChange = (text, index) => {
     const numeric = text.replace(/[^0-9]/g, '');
     const newOtp = [...otp];
@@ -139,11 +174,11 @@ export default function OnTheWayScreen() {
         longitudeDelta: 0.04,
       };
 
-  // ── RENDER ────────────────────────────────────────────────────────────────
+  // ── RENDER 
   return (
     <View style={styles.container}>
 
-      {/* ── MAP ──────────────────────────────────────────────────────────── */}
+      {/* ── MAP */}
       {locationError ? (
         <View style={styles.errorBanner}>
           <Ionicons name="warning-outline" size={20} color={colors.white} />
@@ -184,13 +219,12 @@ export default function OnTheWayScreen() {
             </View>
           </Marker>
 
-          {/* Polyline from Nanny → Parent */}
-          {routeCoords.length === 2 && (
+          {/* Polyline from Nanny → Parent (Real road path from OSRM) */}
+          {routePoints.length > 0 && (
             <Polyline
-              coordinates={routeCoords}
+              coordinates={routePoints}
               strokeColor={colors.secondary}
               strokeWidth={4}
-              lineDashPattern={[8, 4]}
             />
           )}
         </MapView>
@@ -200,16 +234,31 @@ export default function OnTheWayScreen() {
       {!isFullScreen && <View style={styles.topCard}>
         <View style={styles.topCardRow}>
           <View style={styles.profileSection}>
-            <Image source={ACTIVE_JOB.childPhoto} style={styles.avatar} contentFit="cover" />
-            <View>
-              <Text style={styles.name}>{ACTIVE_JOB.childName}</Text>
-              <Text style={styles.age}>{ACTIVE_JOB.childAge}</Text>
+              <Image source={ACTIVE_JOB.childPhoto} style={styles.avatar} contentFit="cover" />
+              <View>
+                <Text style={styles.name}>{ACTIVE_JOB.childName}</Text>
+                <Text style={styles.age}>{ACTIVE_JOB.childAge}</Text>
+              </View>
             </View>
-          </View>
-          <TouchableOpacity style={styles.detailsBtn}>
-            <Text style={styles.detailsText}>Details</Text>
-            <Ionicons name="chevron-forward" size={16} color={colors.primary} />
-          </TouchableOpacity>
+            <TouchableOpacity style={styles.detailsBtn} onPress={() => router.push({
+              pathname: '/(main)/booking-details',
+              params: {
+                id: ACTIVE_JOB.id,
+                parentName: ACTIVE_JOB.parentName,
+                parentPhoto: ACTIVE_JOB.parentPhoto,
+                address: ACTIVE_JOB.address,
+                distance: ACTIVE_JOB.distance,
+                childName: ACTIVE_JOB.childName,
+                childAge: ACTIVE_JOB.childAge,
+                childPhoto: ACTIVE_JOB.childPhoto,
+                childNotes: ACTIVE_JOB.childNotes,
+                date: ACTIVE_JOB.date,
+                time: ACTIVE_JOB.time,
+              }
+            })}>
+              <Text style={styles.detailsText}>Details</Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+            </TouchableOpacity>
         </View>
 
         <View style={styles.headerDivider} />
@@ -219,9 +268,14 @@ export default function OnTheWayScreen() {
             <Ionicons name="location" size={20} color={colors.primary} />
             <Text style={styles.addressText} numberOfLines={1}>{ACTIVE_JOB.address}</Text>
           </View>
-          <TouchableOpacity style={styles.callCircleBtn}>
-            <Ionicons name="call" size={18} color={colors.white} />
-          </TouchableOpacity>
+          <View style={styles.iconActions}>
+            <TouchableOpacity style={styles.iconBtn} onPress={() => router.push({ pathname: '/(main)/messages/chat', params: { name: ACTIVE_JOB.parentName, subject: 'Babysitting' } })}>
+              <Ionicons name="chatbubble-ellipses" size={20} color={colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.iconBtn, styles.callCircleBtn]} onPress={() => router.push('/(main)/messages/incoming_call')}>
+              <Ionicons name="call" size={18} color={colors.white} />
+            </TouchableOpacity>
+          </View>
         </View>
       </View>}
 
@@ -247,26 +301,26 @@ export default function OnTheWayScreen() {
 
       {/* ── BOTTOM SHEET ─────────────────────────────────────────────────── */}
       {!isFullScreen && <View style={styles.bottomCard}>
-        {/* <View style={styles.dragIndicator} /> */}
+        <View style={styles.dragIndicator} />
 
-        {/* <View style={styles.statusRow}>
+        <View style={styles.statusRow}>
           <View style={styles.carIconBox}>
             <Ionicons name="car-sport" size={24} color={colors.white} />
           </View>
           <Text style={styles.statusTitle}>You are on the way</Text>
-        </View> */}
+        </View>
 
-        {/* <View style={styles.statsContainer}>
+        <View style={styles.statsContainer}>
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>ETA to reach</Text>
-            <Text style={styles.statValueBold}>{ACTIVE_JOB.eta}</Text>
+            <Text style={styles.statValueBold}>{travelStats.duration}</Text>
           </View>
           <View style={styles.verticalDivider} />
           <View style={styles.statBox}>
             <Text style={styles.statLabel}>Distance</Text>
-            <Text style={styles.statValue}>{ACTIVE_JOB.distance}</Text>
+            <Text style={styles.statValue}>{travelStats.distance}</Text>
           </View>
-        </View> */}
+        </View>
 
         <TouchableOpacity style={styles.arriveBtn} onPress={() => setShowOtpModal(true)}>
           <Text style={styles.arriveBtnText}>I Have Reached</Text>
@@ -410,6 +464,17 @@ const styles = StyleSheet.create({
   headerDivider: { height: 1, backgroundColor: '#EAEAEA', marginVertical: 12 },
   addressSection: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 12 },
   addressText: { fontFamily: fonts.rubik, fontSize: 15, color: colors.primary, marginLeft: 8 },
+  iconActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  iconBtn: {
+    width: 36, height: 36, borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    justifyContent: 'center', alignItems: 'center',
+    backgroundColor: colors.white,
+  },
   callCircleBtn: {
     width: 36, height: 36, borderRadius: 18,
     backgroundColor: colors.primary,

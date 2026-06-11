@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../constants/color';
 import { fonts } from '../constants/font';
 
-export const RequestCard = ({ data, onAccept, onDecline }) => {
+export const RequestCard = ({ data, onAccept, onDecline, onViewDetails }) => {
   if (!data) return null;
 
   return (
@@ -23,7 +23,7 @@ export const RequestCard = ({ data, onAccept, onDecline }) => {
       {/* Main card box */}
       <View style={styles.cardInner}>
         {/* Profile Row */}
-        <View style={styles.profileRow}>
+        <TouchableOpacity style={styles.profileRow} onPress={onViewDetails} activeOpacity={0.7}>
           <Image source={data.photo} style={styles.avatar} contentFit="cover" />
           <View style={styles.profileDetails}>
             <Text style={styles.name}>{data.childName}</Text>
@@ -33,7 +33,7 @@ export const RequestCard = ({ data, onAccept, onDecline }) => {
             </View>
           </View>
           <Ionicons name="chevron-forward" size={24} color={colors.description} />
-        </View>
+        </TouchableOpacity>
 
         {/* Details List */}
         <View style={styles.detailsList}>

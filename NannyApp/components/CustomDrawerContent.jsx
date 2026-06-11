@@ -1,99 +1,159 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
-import { DrawerContentScrollView } from '@react-navigation/drawer';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { CustomImage as Image } from './CustomImage';
+import { useRouter } from 'expo-router';
 import { colors } from '../constants/color';
 import { fonts } from '../constants/font';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function CustomDrawerContent(props) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+
+  const menuItems = [
+    { label: 'Home', icon: require('../assets/icons/drawer-home.svg'), route: '/(main)/(tabs)/requests' },
+    { label: 'Messages', icon: require('../assets/icons/drawer-message.svg'), route: '/(main)/messages' },
+    { label: 'Upcoming Jobs', icon: require('../assets/icons/drawer-bookings.svg'), route: '/(main)/(tabs)/upcoming' },
+    { label: 'Earnings History', icon: require('../assets/icons/drawer-courses.svg'), route: '/(main)/earnings' },
+    { label: 'Rating & Reviews', icon: require('../assets/icons/drawer-review.svg'), route: '/(main)/ratings' },
+    { label: 'Profile', icon: require('../assets/icons/drawer-profile.svg'), route: '/(main)/profile' },
+    { label: 'Log Out', icon: require('../assets/icons/drawer-logout.svg'), route: '/(auth)/login' },
+  ];
+
+  const handleNavigation = (route) => {
+    props.navigation.closeDrawer();
+    router.push(route);
+  };
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <DrawerContentScrollView {...props} contentContainerStyle={styles.container}>
+    <View style={styles.container}>
+      {/* Header Section */}
+      <View style={[styles.header, { paddingTop: insets.top + 20 }]}>
         
-        {/* Placeholder Header area for Drawer */}
-        <View style={styles.profileSection}>
-          <View style={styles.placeholderAvatar} />
-          <Text style={styles.nameText}>Nanny Provider</Text>
-          <Text style={styles.emailText}>provider@nannyapp.com</Text>
+        <View style={styles.profileContainer}>
+          
+          <Image 
+            source={require('../assets/icons/nanny-image.svg')} 
+            style={styles.avatar}
+          />
+
+          <View style={styles.userInfo}>
+            <Text style={styles.userName}>Jessica Miller</Text>
+            <Text style={styles.userPhone}>+91 9876543210</Text>
+
+            <View style={styles.ratingContainer}>
+              <Image 
+                source={require('../assets/icons/review-star.svg')} 
+                style={styles.starIcon} 
+              />
+              <Text style={styles.ratingText}>4.9 (120 Reviews)</Text>
+            </View>
+          </View>
+
         </View>
 
-        {/* Placeholder Links */}
-        <View style={styles.menuLinks}>
-          <TouchableOpacity style={styles.linkButton}>
-            <Text style={styles.linkText}>Profile Settings</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.linkButton}>
-            <Text style={styles.linkText}>Earnings History</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.linkButton}>
-            <Text style={styles.linkText}>Support & Help</Text>
-          </TouchableOpacity>
-        </View>
-
-      </DrawerContentScrollView>
-
-      {/* Logout button at the bottom */}
-      <View style={styles.footerRow}>
-        <TouchableOpacity style={styles.logoutBtn}>
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
       </View>
-    </SafeAreaView>
+
+      <View style={styles.menuSection}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {menuItems.map((item, index) => (
+            <TouchableOpacity
+              key={index}
+              style={styles.menuItem}
+              onPress={() => handleNavigation(item.route)}
+            >
+              <Image
+                source={item.icon}
+                style={styles.menuIcon}
+                contentFit="contain"
+              />
+              <Text style={styles.menuLabel}>{item.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 20,
+    flex: 1,
+    backgroundColor: colors.background,
   },
-  profileSection: {
+  header: {
     paddingHorizontal: 20,
-    marginBottom: 40,
+    paddingBottom: 30,
+    backgroundColor: colors.background,
+  },
+  profileContainer: {
+    flexDirection: 'column',
     alignItems: 'flex-start',
   },
-  placeholderAvatar: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: colors.gray,
-    marginBottom: 15,
+  avatar: {
+    width: 85,
+    height: 85,
+    borderRadius: 40,
+    borderWidth: 2,
+    borderColor: colors.white,
   },
-  nameText: {
-    fontFamily: fonts.rubikBold,
-    fontSize: 18,
+  userInfo: {
+    marginTop: 10,
+  },
+  userName: {
+    fontFamily: fonts.chocoShake,
+    fontSize: 25,
     color: colors.primary,
-    marginBottom: 4,
   },
-  emailText: {
+  userPhone: {
     fontFamily: fonts.rubik,
     fontSize: 14,
     color: colors.description,
+    opacity: 0.8,
+    marginVertical: 2,
+    fontWeight: 'bold',
   },
-  menuLinks: {
-    paddingHorizontal: 20,
-    gap: 20,
-  },
-  linkButton: {
-    paddingVertical: 10,
-  },
-  linkText: {
-    fontFamily: fonts.rubik,
-    fontSize: 16,
-    color: colors.description,
-  },
-  footerRow: {
-    padding: 20,
-    borderTopWidth: 1,
-    borderTopColor: colors.gray + '50',
-    marginBottom: 20,
-  },
-  logoutBtn: {
+  ratingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    marginTop: 4,
   },
-  logoutText: {
-    fontFamily: fonts.rubikBold,
+  starIcon: {
+    width: 14,
+    height: 14,
+    marginRight: 4,
+  },
+  ratingText: {
+    fontFamily: fonts.rubik,
+    fontSize: 14,
+    color: colors.primary,
+  },
+  menuSection: {
+    flex: 1,
+    backgroundColor: colors.primary,
+    borderTopRightRadius: 0,
+    paddingTop: 30,
+  },
+  scrollContent: {
+    paddingHorizontal: 25,
+    paddingBottom: 30,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 15,
+  },
+  menuIcon: {
+    width: 22,
+    height: 22,
+    marginRight: 15,
+  },
+  menuLabel: {
+    fontFamily: fonts.rubik,
     fontSize: 16,
-    color: colors.error,
+    color: colors.white,
   },
 });

@@ -5,12 +5,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../constants/color';
 import { fonts } from '../constants/font';
 
-export const UpcomingBookingCard = ({ data, onStartJourney }) => {
+export const UpcomingBookingCard = ({ data, onStartJourney, onMessage, onCall, onViewDetails }) => {
   if (!data) return null;
 
   return (
     <View style={styles.card}>
-      <Text style={styles.cardSectionTitle}>Booking: {data.id}</Text>
+      <View style={styles.cardHeaderRow}>
+        <Text style={styles.cardSectionTitle}>Booking: {data.id}</Text>
+        <TouchableOpacity style={styles.detailsBtn} onPress={onViewDetails}>
+          <Text style={styles.detailsText}>Details</Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+        </TouchableOpacity>
+      </View>
       
       {/* Parent Details */}
       <View style={styles.profileRow}>
@@ -20,10 +26,10 @@ export const UpcomingBookingCard = ({ data, onStartJourney }) => {
           <Text style={styles.subtext}>Primary Contact</Text>
         </View>
         <View style={styles.iconActions}>
-          <TouchableOpacity style={styles.iconBtn}>
+          <TouchableOpacity style={styles.iconBtn} onPress={onMessage}>
             <Ionicons name="chatbubble-ellipses" size={20} color={colors.primary} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.iconBtn, { backgroundColor: colors.primary }]}>
+          <TouchableOpacity style={[styles.iconBtn, { backgroundColor: colors.primary }]} onPress={onCall}>
             <Ionicons name="call" size={18} color={colors.white} />
           </TouchableOpacity>
         </View>
@@ -85,13 +91,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EAEAEA',
   },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   cardSectionTitle: {
     fontFamily: fonts.rubikBold,
     fontSize: 14,
     color: colors.description,
-    marginBottom: 16,
     textTransform: 'uppercase',
     letterSpacing: 1,
+  },
+  detailsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  detailsText: {
+    fontFamily: fonts.rubikBold,
+    fontSize: 14,
+    color: colors.primary,
+    marginRight: 2,
   },
   profileRow: {
     flexDirection: 'row',

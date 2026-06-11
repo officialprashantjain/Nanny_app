@@ -29,6 +29,25 @@ export default function RequestsScreen() {
     setData(data.filter(r => r.id !== id));
   };
 
+  const handleViewRequestDetails = (request) => {
+    router.push({
+      pathname: '/(main)/booking-details',
+      params: {
+        id: request.id,
+        parentName:  request.childName,
+        parentPhoto: request.photo,
+        address: request.location,
+        distance: request.distance,
+        childName: request.childName,
+        childAge: request.age,
+        childPhoto: request.photo,
+        childNotes: request.notes,
+        date: request.date,
+        time: request.time,
+      }
+    });
+  };
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       {/* Primary Requests */}
@@ -38,6 +57,7 @@ export default function RequestsScreen() {
           data={req} 
           onAccept={() => handleAccept(req.id)}
           onDecline={() => handleDecline(req.id)}
+          onViewDetails={() => handleViewRequestDetails(req)}
         />
       ))}
 
@@ -53,7 +73,7 @@ export default function RequestsScreen() {
         <SmallRequestCard 
           key={item.id} 
           data={item} 
-          onPress={() => console.log('View request', item.id)}
+          onPress={() => handleViewRequestDetails(item)}
         />
       ))}
       

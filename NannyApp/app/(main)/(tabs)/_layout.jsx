@@ -14,7 +14,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="upcoming/index" options={{ title: 'Accepted', headerShown: true }} />
       <Tabs.Screen name="ontheway/index" options={{ title: 'OnTheWay', headerShown: true }} />
       <Tabs.Screen name="service/index" options={{ title: 'Service', headerShown: true }} />
-      <Tabs.Screen name="message/index" options={{ title: 'Message', headerShown: true }} />
+      <Tabs.Screen name="message/index" options={{ title: 'Message', headerShown: false }} />
     </Tabs>
   );
 }

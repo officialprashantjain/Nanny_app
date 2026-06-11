@@ -73,7 +73,7 @@ export default function LoginOTPScreen() {
 
           <TouchableOpacity
             style={styles.emailLoginButton}
-            // onPress={() => router.push("/(auth)/login/email")}
+            onPress={() => router.push("/(auth)/login/id_password")}
           >
             <Text style={styles.emailLoginText}>Login with Id Password</Text>
           </TouchableOpacity>

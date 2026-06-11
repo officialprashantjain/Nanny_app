@@ -14,12 +14,19 @@ import { useRouter } from 'expo-router';
 
 // ── Dummy Active Context ───────────────────────────────────────────────────
 const ACTIVE_JOB = {
+  id: 'JOB-A12X',
   childName: 'Aarav Mehta',
   childAge: '2.5 Years Old',
   childPhoto: 'https://xsgames.co/randomusers/assets/avatars/male/40.jpg',
+  parentName: 'Sneha Sharma',
+  parentPhoto: 'https://xsgames.co/randomusers/assets/avatars/male/12.jpg',
+  address: 'B-405, Omaxe Heights, Sector 86, Faridabad',
+  distance: '3.5 km',
   startTime: '10:00 AM',
   totalHours: '4 Hours',
-  parentNote: 'Aarav might take a short nap in the afternoon. Peanut allergy.',
+  childNotes: 'Aarav might take a short nap in the afternoon. Peanut allergy.',
+  date: 'Today, 12 May 2025',
+  time: '10:00 AM – 2:00 PM',
 };
 
 export default function ServiceScreen() {
@@ -174,7 +181,22 @@ export default function ServiceScreen() {
                 <Text style={styles.age}>{ACTIVE_JOB.childAge}</Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.detailsBtn}>
+            <TouchableOpacity style={styles.detailsBtn} onPress={() => router.push({
+              pathname: '/(main)/booking-details',
+              params: {
+                id: ACTIVE_JOB.id,
+                parentName: ACTIVE_JOB.parentName,
+                parentPhoto: ACTIVE_JOB.parentPhoto,
+                address: ACTIVE_JOB.address,
+                distance: ACTIVE_JOB.distance,
+                childName: ACTIVE_JOB.childName,
+                childAge: ACTIVE_JOB.childAge,
+                childPhoto: ACTIVE_JOB.childPhoto,
+                childNotes: ACTIVE_JOB.childNotes,
+                date: ACTIVE_JOB.date,
+                time: ACTIVE_JOB.time,
+              }
+            })}>
               <Text style={styles.detailsText}>Details</Text>
               <Ionicons name="chevron-forward" size={16} color={colors.primary} />
             </TouchableOpacity>

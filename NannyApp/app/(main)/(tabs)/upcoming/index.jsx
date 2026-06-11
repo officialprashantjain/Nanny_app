@@ -13,7 +13,7 @@ export default function UpcomingBookingScreen() {
     {
       id: "JOB-A12X",
       parentName: "Sneha Sharma",
-      parentPhoto: "https://xsgames.co/randomusers/assets/avatars/female/8.jpg",
+      parentPhoto: "https://xsgames.co/randomusers/assets/avatars/male/12.jpg",
       address: "B-405, Omaxe Heights, Sector 86, Faridabad",
       distance: "3.5 km",
       childName: "Aarav Mehta",
@@ -44,6 +44,36 @@ export default function UpcomingBookingScreen() {
     router.push('/(main)/(tabs)/ontheway');
   };
 
+  const handleMessageParent = (parentName) => {
+    router.push({
+      pathname: '/(main)/messages/chat',
+      params: { name: parentName, subject: 'Babysitting' }
+    });
+  };
+
+  const handleCallParent = (parentName) => {
+    router.push('/(main)/messages/incoming_call');
+  };
+
+  const handleViewDetails = (booking) => {
+    router.push({
+      pathname: '/(main)/booking-details',
+      params: {
+        id: booking.id,
+        parentName: booking.parentName,
+        parentPhoto: booking.parentPhoto,
+        address: booking.address,
+        distance: booking.distance,
+        childName: booking.childName,
+        childAge: booking.childAge,
+        childPhoto: booking.childPhoto,
+        childNotes: booking.childNotes,
+        date: booking.date,
+        time: booking.time,
+      }
+    });
+  };
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
       
@@ -57,6 +87,9 @@ export default function UpcomingBookingScreen() {
           key={booking.id} 
           data={booking} 
           onStartJourney={() => handleStartJourney(booking.id)} 
+          onMessage={() => handleMessageParent(booking.parentName)}
+          onCall={() => handleCallParent(booking.parentName)}
+          onViewDetails={() => handleViewDetails(booking)}
         />
       ))}
 
